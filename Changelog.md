@@ -1,5 +1,36 @@
 # Changelog
 
+## Release 2.6.1-rs1 (rachosol fork)
+
+### Sysmodule
+
+- New **temporary pause**: while it is active the monitor neither records usage
+  nor blocks, and a running end-of-time countdown is cancelled. The pause lives
+  in RAM only (never in `settings.bin`) and ends when the console goes to sleep
+  or shuts down (power-management module registered through `psc:m`, module ID
+  `0xA1`) and on any reboot. Without that module the pause is not offered.
+- New IPC commands appended to both `Command.hpp`: `SetTemporaryPause` (38) and
+  `GetTemporaryPauseStatus` (39). The IPC contract tests are updated.
+
+### Overlay
+
+- New `Pause until sleep` toggle in the Admin menu (behind the PIN), only shown
+  when the pause is available. Translated in French and Simplified Chinese.
+
+### Home Assistant
+
+- New `switch.pctrl_paused` entity, `pctrl/state/paused` state topic and
+  `pctrl/cmd/paused` command (token and `Remote settings` required). The pause
+  can be ended (or started) from Home Assistant.
+- Documentation for coordinating a shared play-time budget across several
+  consoles from Home Assistant (`docs/home-assistant.md`).
+
+### Build and documentation
+
+- GitHub Actions build of the fork (`nsparentalcontrol` artifact).
+- `Readme.md` and `docs/` updated for the fork; tested on firmware 21.1.0 with
+  Atmosphère 1.10.1 (emuMMC).
+
 ## Release 2.6.1
 
 ### Sysmodule

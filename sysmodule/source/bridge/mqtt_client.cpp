@@ -152,7 +152,11 @@ namespace alefbet::pctrl::bridge {
         return sendPacket(mqtt::encodePublish(topic, payload, 0, retain));
     }
 
-    /*! @brief Subscribes to a topic filter at QoS 1. */
+    /*! @brief Subscribes to a topic filter at QoS 0.
+     *
+     * QoS 0 on purpose: a QoS 1 subscription could deliver the same command twice
+     * after a reconnection, and a command such as "add 15 minutes" is not idempotent.
+     */
     bool MqttClient::subscribe(const std::string& topicFilter) {
         if(!connected_) {
             return false;

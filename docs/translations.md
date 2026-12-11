@@ -70,13 +70,19 @@ Durations are formatted from the `"h"` / `"mn"` source strings:
 - **Sysmodule** (`i18n::formatDuration`, used by the notifications): English `"2h 30mn"`, French `"2h 30 min"`. The French minutes unit carries its leading space in the table (`" min"`).
 - **Overlay** (usage values, history, setup-limits): the panels insert their own spacing around the unit strings (`"mn"` / `"min"`).
 
-## Known gaps
+## Temporary pause strings
 
 The overlay strings added for the temporary pause in 2.6.1-rs1 (rachosol fork)
-— `Pause until sleep`, `Paused` and `Off` — are not in the French and
-Simplified Chinese tables yet, so they fall back to English. The Home Assistant
-entity name `Temporary pause` is part of the discovery payload and stays in
-English on purpose, like the other entity names.
+are translated like the others:
+
+| English (source) | French | Simplified Chinese |
+|---|---|---|
+| `Pause until sleep` | `Pause jusqu'à la mise en veille` | `暂停至休眠` |
+| `Paused` | `En pause` | `已暂停` |
+| `Off` | `Désactivée` | `关闭` |
+
+The Home Assistant entity name `Temporary pause` is part of the discovery
+payload and stays in English on purpose, like the other entity names.
 
 ## Rules for contributors
 
