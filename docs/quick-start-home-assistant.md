@@ -102,6 +102,10 @@ Check, with a game running:
   dashboard button pressed while it sleeps is lost (MQTT QoS 0).
 - **Bed time**: a bonus only extends the daily limit. After the bed time,
   change the child's bed time entity instead (L12).
+- **Temporary pause** (2.6.1-rs1, rachosol fork): `Admin` → `Pause until
+  sleep` pauses counting and blocking until the console sleeps or reboots;
+  `switch.pctrl_paused` ends it from Home Assistant. See *Temporary pause* in
+  [`home-assistant.md`](home-assistant.md#temporary-pause).
 - **Security**: keep the broker on the LAN only (never exposed to the
   Internet), use the dedicated `pctrl` login, and keep the admin PIN secret.
   See *Security* in [`home-assistant.md`](home-assistant.md).

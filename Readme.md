@@ -1,21 +1,33 @@
-# NS Parental Control
+# NS Parental Control (rachosol fork)
 
 [![platform](https://img.shields.io/badge/platform-Switch-898c8c?logo=C++.svg)](https://gbatemp.net/forums/nintendo-switch.283/?prefix_id=44)
 [![language](https://img.shields.io/badge/language-C++-ba1632?logo=C++.svg)](https://github.com/topics/cpp)
 [![GPLv3 License](https://img.shields.io/badge/license-GPLv3-189c11.svg)](https://www.gnu.org/licenses/old-licenses/gpl-3.0.en.html)
-[![Latest Version](https://img.shields.io/github/v/release/TristanIsrael/NSParentalControl?label=latest&color=blue)](https://github.com/TristanIsrael/NSParentalControl/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/TristanIsrael/NSParentalControl/total?color=6f42c1)](https://github.com/TristanIsrael/NSParentalControl/graphs/traffic)
-[![GitHub issues](https://img.shields.io/github/issues/TristanIsrael/NSParentalControl?color=222222)](https://github.com/TristanIsrael/NSParentalControl/issues)
-[![GitHub stars](https://img.shields.io/github/stars/TristanIsrael/NSParentalControl)](https://github.com/TristanIsrael/NSParentalControl/stargazers)
+[![Version](https://img.shields.io/badge/version-2.6.1--rs1-blue)](https://github.com/rachosol/NSParentalControl/tree/rachosol/control-compartido)
+[![Build](https://github.com/rachosol/NSParentalControl/actions/workflows/build.yml/badge.svg?branch=rachosol/control-compartido)](https://github.com/rachosol/NSParentalControl/actions/workflows/build.yml)
+[![Upstream](https://img.shields.io/badge/fork%20of-TristanIsrael%2FNSParentalControl-lightgrey)](https://github.com/TristanIsrael/NSParentalControl)
 
 NS Parental Control is a simple parental control system for the Nintendo Switch which does not require Internet access or a smartphone to operate.
 
-It can be used freely.
+This repository is an active fork of
+[NSParentalControl](https://github.com/TristanIsrael/NSParentalControl) by
+@TristanIsrael, built on the Home Assistant bridge proposed by @duducs9 in
+[PR #82](https://github.com/TristanIsrael/NSParentalControl/pull/82). The
+current version is **2.6.1-rs1** (branch `rachosol/control-compartido`). It
+keeps the original behaviour: the parental control works **offline and
+locally** on the console, and the network bridge is optional and disabled by
+default. On top of it, this fork adds:
 
-The user manual can be found [here](docs/manual.md).
+- a native **MQTT bridge with Home Assistant discovery**, used to coordinate a
+  **shared play-time budget across several consoles** from Home Assistant
+  (limits and playtime window pushed to every user of every console);
+- a **temporary pause in RAM**: counting and blocking are paused until the
+  console sleeps, shuts down or reboots.
 
-For a local snapshot of the project goals, current status, known risks and next
-steps, see [PROJECT_STATUS.txt](PROJECT_STATUS.txt).
+It can be used freely under the [GPL v3 licence](LICENSE).
+
+The user manual can be found [here](docs/manual.md). The Home Assistant
+integration is documented in [docs/home-assistant.md](docs/home-assistant.md).
 
 ## Dependencies
 
@@ -26,6 +38,7 @@ steps, see [PROJECT_STATUS.txt](PROJECT_STATUS.txt).
 | Firmware | Atmosphere | State |
 |--|--|--|
 | 20.3.0 | 1.9.4 | ✅ Working |
+| 21.1.0 | 1.10.1 (emuMMC) | ✅ Working (verified with this fork, 2.6.1-rs1) |
 | 21.2.0 | 1.10.2 | ✅ Working |
 | 21.2.0 | 1.12.1 | ✅ Working |
 | 23.0.1 | 1.12.1 | ✅ Working |
@@ -38,6 +51,8 @@ Linked with:
 
 - [Users categories](#users-categories)
 - [Current features](#current-features)
+- [Home Assistant bridge](#home-assistant-bridge)
+- [Temporary pause](#temporary-pause)
 - [Coming features](#coming-features)
 - [Screenshots](#screenshots)
 - [Licence](#licence)
@@ -62,6 +77,7 @@ Parental control has the following features:
 - Be notified every 15 minutes and every minute in the last 5 minutes (since 1.2)
 - Get usage history (since 1.2)
 - Request extra play time from the console; the request is notified in Home Assistant (since 2.6)
+- Only the time spent inside a running game is counted: the HOME menu is not counted
 
 **Administrator** (protected by a PIN code)
 - Define a PIN to protect setup access - *default PIN is A A A A* (since 1.0)
@@ -74,9 +90,11 @@ Parental control has the following features:
 - Grant extra play time for the day from Home Assistant (since 2.5), in 15, 30 or 60-minute blocks and dismiss requests (since 2.6), directly from the phone notification (since 2.6.1)
 - Define bed time (since 2.1)
 - Define the playtime window: earliest allowed play time and bed time (since 2.2)
+- Allow or block the changes made from Home Assistant: `Remote settings` (since 2.5)
+- Pause the parental control until the console sleeps or reboots: `Pause until sleep`, also revocable from Home Assistant (since 2.6.1-rs1, this fork)
 
 **All users**
-- Interface and notifications are shown in the console language (English and French, since 2.3)
+- Interface and notifications are shown in the console language (English, French and Simplified Chinese, since 2.3)
 
 To set up remote play-time grants from Home Assistant, follow the
 [quick start](docs/quick-start-home-assistant.md).
@@ -89,9 +107,71 @@ Assistant. Notifications without Home Assistant are covered in the
 [notification guide](docs/notifications.md) (ntfy/Telegram through a Node-RED
 relay).
 
+## Home Assistant bridge
+
+The MQTT bridge comes from @duducs9's
+[PR #82](https://github.com/TristanIsrael/NSParentalControl/pull/82) and is
+extended in this fork. The complete reference is
+[docs/home-assistant.md](docs/home-assistant.md) (entities, security,
+limitations) and [docs/mqtt-api.md](docs/mqtt-api.md) (raw topics).
+
+- **Discovery**: the console publishes one retained MQTT discovery payload and
+  Home Assistant creates the device and its entities, with no YAML.
+- **Per-user entities** (`<uid>` is the account UID with `_` instead of `:`):
+  `sensor.pctrl_<uid>_used`, `sensor.pctrl_<uid>_remaining`,
+  `sensor.pctrl_<uid>_bonus`, `number.pctrl_<uid>_limit`,
+  `time.pctrl_<uid>_bedtime`, `time.pctrl_<uid>_start` and the bonus buttons.
+- **Global entities**: `switch.pctrl_enabled`, `switch.pctrl_paused` (this
+  fork), `binary_sensor.pctrl_extra_time_request`,
+  `button.pctrl_extra_time_dismiss`, `binary_sensor.pctrl_remote_management`,
+  `sensor.pctrl_current_user`, `sensor.pctrl_running_game`,
+  `sensor.pctrl_version`.
+- **Extra time requests**: a child asks from the overlay; Home Assistant grants
+  `+15`, `+30` or `+60` minutes, or dismisses the request.
+- **Shared play time**: because Home Assistant can read the usage and write the
+  limit and the playtime window of every user, it can coordinate one daily
+  budget across several consoles. See *Shared play time across consoles* in
+  [docs/home-assistant.md](docs/home-assistant.md).
+- **What is counted**: the sysmodule only counts the minutes spent inside a
+  running game, not the HOME menu.
+- **Delivery**: every message is QoS 0 with a clean session, so a command sent
+  while the console sleeps is lost. Home Assistant should re-send the target
+  values periodically (for example every minute) rather than once.
+
+**Setup in short** (details in
+[docs/quick-start-home-assistant.md](docs/quick-start-home-assistant.md)):
+
+1. Copy `config/parental_control/bridge.json.example` to
+   `/config/parental_control/bridge.json` on the SD card and set `enabled`,
+   `broker_host` (IPv4 literal), `broker_port`, `username`, `password`,
+   `client_id` (unique on the broker) and `token` (16 to 128 characters from
+   `A-Z a-z 0-9 . _ -`). Without a valid token the bridge is read-only.
+2. On the console: overlay → `Admin` (PIN) → `Remote settings` → `Allowed`.
+   Remote writes need both this opt-in and the token. The admin PIN is never
+   published and cannot be changed remotely.
+
+## Temporary pause
+
+Added in **2.6.1-rs1** (this fork). It suspends the parental control for the
+current session without touching the persistent rules:
+
+- While the pause is active, the sysmodule neither records usage nor blocks, and
+  a running end-of-time countdown is cancelled. Limits, playtime window and
+  blocked games stay as configured.
+- **Volatile by design**: the pause lives only in RAM and is never written to
+  `settings.bin`. It ends automatically when the console goes to sleep or shuts
+  down (the sysmodule registers a power-management module through `psc:m`,
+  module ID `0xA1`) and on any reboot.
+- If the power-management module cannot be registered, the pause is **not
+  offered at all**, so it can never outlive a sleep.
+- It is turned on from the overlay: `Admin` (PIN) → `Pause until sleep`. It can
+  be turned off from the same toggle or from Home Assistant
+  (`switch.pctrl_paused`, topic `pctrl/cmd/paused`, which needs the token and
+  `Remote settings` allowed).
+
 ## Coming features
 
-Coming features are in the [GitHub project](https://github.com/users/TristanIsrael/projects/6/views/1) page.
+Upstream coming features are in the [GitHub project](https://github.com/users/TristanIsrael/projects/6/views/1) page of the original project.
 
 ## Screenshots
 
@@ -132,7 +212,8 @@ You are not allowed to:
 Libraries linked or code reused:
 - AES and SHA256 from **Brad Conte** ([GitHub](https://github.com/B-Con/crypto-algorithms)) - no licence.
 - Tesla,
-- libNX.
+- libNX,
+- libultrahand.
 
 ## Installation
 
@@ -140,7 +221,12 @@ Libraries linked or code reused:
 
 ⚠️ Since version 2.0 you have to install **[Ultrahand Overlay](https://github.com/ppkantorski/Ultrahand-Overlay)**. Please look at its documentation to know how to install it and how to enable the notifications.
 
-2. Download the latest release from [GitHub](https://github.com/TristanIsrael/NSParentalControl/releases/latest).
+2. Get the package. This fork publishes no GitHub release: download the
+   `nsparentalcontrol` artifact of the latest successful
+   [Build workflow](https://github.com/rachosol/NSParentalControl/actions/workflows/build.yml)
+   run (see [Automated build](#automated-build-github-actions)). It contains
+   `NSParentalControl-<version>-HA.zip`. Upstream releases remain available on
+   [GitHub](https://github.com/TristanIsrael/NSParentalControl/releases/latest).
 
 **The release is a ZIP file whose entries are relative to the root of the SD
 card (`atmosphere/...`, `switch/...`, `config/...`). Unzip it at the root of the
@@ -153,7 +239,11 @@ Here are the files and their destination:
 | exefs.nsp | /atmosphere/contents/4200000000003103 | The core of the system as a *sysmodule* |
 | toolbox.json | /atmosphere/contents/4200000000003103 | A description file for Atmosphère |
 | boot2.flag | /atmosphere/contents/4200000000003103/flags | Mandatory file to make the sysmodule start at boot |
-| parental_control.ovl | /switch/.overlays | The overlay |
+| parental_control.ovl | /switch/.overlays | The overlay (needs Ultrahand Overlay) |
+| bridge.json.example | /config/parental_control | Optional Home Assistant bridge template, disabled. Copy it to `bridge.json` only to use the bridge |
+
+Never overwrite `/config/parental_control/settings.bin` or `sessions.bin` (PIN,
+limits and usage history).
 
 After copying the files, reboot the console.
 
@@ -167,7 +257,21 @@ This product relies on 2 components:
 1 - a sysmodule that monitors the games usage and notifies when limit is reached. 
 2 - an overlay that shows on demand information about the limits and permits setup of the limits.
 
-The sysmodule and the overlay share a common database file. 
+The sysmodule and the overlay share a common database file. The overlay never
+reads it directly: it talks to the sysmodule through the `pctrl` IPC service.
+The command list is duplicated in `sysmodule/source/ipc/Command.hpp` and
+`overlay/src/Command.hpp`, and both enums must stay identical.
+
+This fork appends two IPC commands at the end of the enum:
+
+| Value | Command | Argument / reply |
+|--|--|--|
+| 38 | `SetTemporaryPause` | `u8`: 1 starts the pause, 0 ends it. Fails when the pause is not available |
+| 39 | `GetTemporaryPauseStatus` | Reply `u32`: bit 0 = paused, bit 1 = pause available (power-management module running) |
+
+The optional MQTT bridge runs in its own sysmodule thread
+(`sysmodule/source/bridge/`), and the temporary pause adds a power-management
+watcher thread (`sysmodule/source/sleep_watcher.cpp`).
 
 ### Pre-requisistes for runtime
 
@@ -219,6 +323,25 @@ Run the command `$ make`. At the end of the compilation process, the directory c
 
 Copy this file in the directory `/switch/.overlays/` in the SD card of the Switch.
 
+### Automated build (GitHub Actions)
+
+The workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) runs
+on every push to any branch, on pull requests and on demand. It uses the
+`devkitpro/devkita64` container and:
+
+1. runs the host unit tests (`make -C tests`);
+2. runs the Switch cross-compile check (`make -C tests switch`);
+3. builds the sysmodule (`make -C sysmodule`) and the overlay (`make -C overlay`);
+4. builds the release package (`python3 scripts/package.py`);
+5. uploads `dist/` as the **`nsparentalcontrol`** artifact: the
+   `NSParentalControl-<version>-HA.zip` package and the same tree unzipped
+   (`atmosphere/contents/4200000000003103/exefs.nsp`, `toolbox.json`,
+   `flags/boot2.flag`, `config/parental_control/bridge.json.example`,
+   `INSTALL.txt`).
+
+It is the easiest way to get the binaries without a local devkitPro
+installation.
+
 ### Build the release package
 
 Once the sysmodule and the overlay are built, create the release archive with:
@@ -252,8 +375,11 @@ https://github.com/switchbrew/switch-examples/tree/master
 
 ## Credits
 
+- @TristanIsrael for the original [NS Parental Control](https://github.com/TristanIsrael/NSParentalControl).
+- @duducs9 for the Home Assistant MQTT bridge ([PR #82](https://github.com/TristanIsrael/NSParentalControl/pull/82)) this fork is based on.
 - @SciresM for Atmosphère.
 - @WerWolv for [Tesla library](https://github.com/WerWolv/libtesla).
 - @ppkantorski for [Ultrahand Overlay](https://github.com/ppkantorski/Ultrahand-Overlay).
 - @tallbl0nde for IPC Server (from TriPlayer).
 - @[M3c4tr0x](https://github.com/M3c4tr0x) for bug fixes and improvements.
+- **Brad Conte** for the AES and SHA256 implementations.

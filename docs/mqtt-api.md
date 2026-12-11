@@ -22,7 +22,8 @@ exactly like a console without a bridge.
 ## Version
 
 Everything described here is available since NS Parental Control **2.6.0**
-(sysmodule + overlay).
+(sysmodule + overlay), except the temporary pause topics (`pctrl/state/paused`,
+`pctrl/cmd/paused`), added in **2.6.1-rs1** (rachosol fork).
 
 The bridge publishes its own version on a retained topic:
 
@@ -92,6 +93,7 @@ Every topic below is published by the console (**console → broker**),
 |---|---|---|
 | `pctrl/availability` | `online` / `offline` | Bridge connection state. `offline` is also the MQTT last will, so the topic turns `offline` when the console disappears |
 | `pctrl/state/enabled` | `ON` / `OFF` | Parental control enabled on the console (not the bridge: `enabled` in `bridge.json` only starts the network code) |
+| `pctrl/state/paused` | `ON` / `OFF` | Temporary pause active (2.6.1-rs1). It lives in RAM and ends when the console sleeps, shuts down or reboots; a retained `ON` can outlive it while the console is offline |
 | `pctrl/state/remote_management` | `ON` / `OFF` | Remote changes allowed. `ON` only when the opt-in is set **and** the token is valid |
 | `pctrl/state/current_user` | nickname or `none` | User currently playing |
 | `pctrl/state/running_game` | application name or `none` | Running application |
@@ -160,6 +162,7 @@ connected. Commands are **not retained**.
 | Topic | Payload | Effect |
 |---|---|---|
 | `pctrl/cmd/enabled` | `{"token":"<token>","value":1}` (or `0`) | Enables / disables the parental control. Disabling drops any pending extra time request |
+| `pctrl/cmd/paused` | `{"token":"<token>","value":0}` (or `1`) | Ends (`0`) or starts (`1`) the temporary pause (2.6.1-rs1). Starting is refused when the console has no power-management watcher; the refusal is only logged |
 | `pctrl/cmd/<uid>/limit` | `{"token":"<token>","value":120}` | Sets the daily limit, 0 to 1440 minutes (`0` = no time left) |
 | `pctrl/cmd/<uid>/bedtime` | `{"token":"<token>","value":"21:30:00"}` | Sets the bed time (`00:00:00` clears it) |
 | `pctrl/cmd/<uid>/start` | `{"token":"<token>","value":"07:00:00"}` | Sets the earliest play time (`00:00:00` clears it) |
@@ -174,7 +177,7 @@ Value formats:
   accepted, `75.5` is rejected.
 - `bedtime` and `start` accept exactly `HH:MM` or `HH:MM:SS` in 24-hour format.
   Seconds are validated but not stored.
-- `enabled` accepts `1`, `0`, `true`, `false`, `"1"`, `"0"`, `"true"`,
+- `enabled` and `paused` accept `1`, `0`, `true`, `false`, `"1"`, `"0"`, `"true"`,
   `"false"`, `"ON"` and `"OFF"` only.
 - Granting a bonus adds the minutes to the current day (capped at 1440 in
   total) and clears the pending request **of that user** only.
@@ -286,7 +289,10 @@ by itself.
   availability topic, but the old `state/...` topics keep their last retained
   value. Clear them yourself, for example with
   `mosquitto_pub -t 'old/state/<uid>/used' -r -n`.
-- There is no command acknowledgement and no QoS 1 delivery for commands.
+- There is no command acknowledgement and no QoS 1 delivery for commands. A
+  client that drives the console (for example a shared play-time budget) should
+  re-send its target values periodically.
+- `used` only counts the time spent inside a running game, not the HOME menu.
 
 ## Examples
 
@@ -374,6 +380,15 @@ mosquitto_pub -h 192.168.1.10 -u pctrl-dashboard -P 'broker-password' \
   -t 'pctrl/cmd/enabled' \
   -m '{"token":"<token>","value":0}'
 # re-enable with "value":1
+```
+
+### End the temporary pause
+
+```bash
+mosquitto_pub -h 192.168.1.10 -u pctrl-dashboard -P 'broker-password' \
+  -t 'pctrl/cmd/paused' \
+  -m '{"token":"<token>","value":0}'
+# check: pctrl/state/paused becomes OFF
 ```
 
 ### List everything the console publishes

@@ -5,7 +5,8 @@ phone is in [`quick-start-home-assistant.md`](quick-start-home-assistant.md).
 
 The sysmodule can publish the state of the parental control to a local
 [Home Assistant](https://www.home-assistant.io/) installation over MQTT, and
-accept commands from it (daily limits, playtime window, extra time, on/off).
+accept commands from it (daily limits, playtime window, extra time, on/off and,
+since 2.6.1-rs1 in the rachosol fork, the temporary pause).
 
 The integration is **optional and disabled by default**. The console keeps
 working exactly as before without a broker: no network code runs when
@@ -45,7 +46,8 @@ Nintendo Switch (sysmodule)                 Home Assistant host
   extra-time button keep working.
 - Home Assistant OS (or Container) with the **Mosquitto broker** app/add-on.
 - The console and the Home Assistant host on the same LAN.
-- NS Parental Control **2.6.0** or later (sysmodule + overlay).
+- NS Parental Control **2.6.0** or later (sysmodule + overlay); **2.6.1-rs1**
+  (rachosol fork) for the temporary pause (`switch.pctrl_paused`).
 
 ## Setup
 
@@ -161,6 +163,7 @@ read-only sensors.
 | `binary_sensor.pctrl_extra_time_request` | binary sensor | A child is waiting for more play time (details in the attributes) |
 | `button.pctrl_extra_time_dismiss` | button | Dismisses the pending extra time request |
 | `switch.pctrl_enabled` | switch | Parental control enabled |
+| `switch.pctrl_paused` | switch | Temporary pause (2.6.1-rs1): `on` = no counting and no blocking until the console sleeps, shuts down or reboots. Only created with a valid token |
 | `sensor.pctrl_current_user` | sensor | User currently playing (`none` if idle) |
 | `sensor.pctrl_running_game` | sensor | Running application (`none` if idle) |
 | `binary_sensor.pctrl_remote_management` | binary sensor | Remote changes allowed |
@@ -187,6 +190,7 @@ Topics, with the default `base_topic`:
 | `pctrl/cmd/<uid>/start` | Home Assistant → console | `{"token":"...","value":"07:00:00"}` |
 | `pctrl/cmd/<uid>/bonus` | Home Assistant → console | `{"token":"...","value":15}` (15, 30 or 60) |
 | `pctrl/cmd/enabled` | Home Assistant → console | `{"token":"...","value":1}` |
+| `pctrl/cmd/paused` | Home Assistant → console | `{"token":"...","value":0}` (1 starts, 0 ends the temporary pause) |
 | `pctrl/cmd/extra_time/dismiss` | Home Assistant → console | `{"token":"..."}` |
 
 The commands are subscribed at QoS 0: a QoS 1 subscription could deliver the same command twice after a reconnection, and "add 15 minutes" is not idempotent. They are applied through the same helpers
@@ -218,7 +222,7 @@ converted to zero:
   `"9.0"` are rejected).
 - A JSON number must be finite and integral (`75.0` is accepted, `75.5` is
   rejected) and inside the documented range.
-- `enabled` accepts only `1`, `0`, `true`, `false`, `"1"`, `"0"`, `"true"`,
+- `enabled` and `paused` accept only `1`, `0`, `true`, `false`, `"1"`, `"0"`, `"true"`,
   `"false"`, `"ON"` and `"OFF"`. Anything else (`"abc"`, `2`, `"TRUE"`, ...) is
   rejected, so a malformed message cannot silently disable the parental control.
 - A time must be exactly `HH:MM` or `HH:MM:SS` in 24-hour format (`21:30:00`).
@@ -319,6 +323,63 @@ The dismiss command covers every user: it has no UID segment. It is only
 discovered (and accepted) with a valid token and `remote_management: true`,
 exactly like the other buttons.
 
+## Temporary pause
+
+Added in **2.6.1-rs1** (rachosol fork).
+
+- The pause stops the usage counting and the blocking, and cancels a running
+  end-of-time countdown. The configured limits, playtime window and blocked
+  games are not modified.
+- It lives **only in RAM**: it is never written to `settings.bin`. The sysmodule
+  registers a power-management module through `psc:m` (module ID `0xA1`) and
+  ends the pause when the console is about to sleep or shut down
+  (`PscPmState_ReadySleep` / `PscPmState_ReadyShutdown`). A reboot ends it too.
+- When `psc:m` cannot be opened or the module cannot be registered, the pause is
+  reported as unavailable: the overlay hides the toggle and the console refuses
+  any request to start it.
+- It is started from the overlay (`Admin` → `Pause until sleep`, behind the
+  PIN). It can be ended from the overlay or from Home Assistant with
+  `switch.pctrl_paused` (topic `pctrl/cmd/paused`), which requires the token and
+  `Remote settings` allowed. Home Assistant can also start it with the same
+  command.
+- The state is published on `pctrl/state/paused` (`ON` / `OFF`). Because the
+  console disconnects when it sleeps, the retained value may still read `ON`
+  while the entity is `unavailable`; the pause is already over at that point.
+
+## Shared play time across consoles
+
+The bridge exposes everything Home Assistant needs to coordinate **one daily
+budget** between several consoles (for example a CFW console with this
+sysmodule and a console managed by the official Nintendo Parental Controls
+integration). The coordination lives in Home Assistant, not in the sysmodule.
+A typical setup:
+
+1. Sum the usage: `sensor.pctrl_<uid>_used` of every user (keep the last valid
+   value while the console sleeps) plus the usage reported by the other
+   consoles.
+2. Compute `remaining = budget − total used` (`0` outside the shared playtime
+   window).
+3. For **every** user of the console, write
+   `number.pctrl_<uid>_limit = used of that user + remaining − bonus of that user`.
+   A limit of `0` blocks the user, so a shortage of time fails closed.
+4. Write the shared window to `time.pctrl_<uid>_start` and
+   `time.pctrl_<uid>_bedtime`.
+5. Re-send the values periodically (every minute for the limits, every few
+   minutes for the window): commands sent while the console sleeps are lost.
+6. Treat an extra time request as an extension of the shared budget, and do not
+   enforce anything from Home Assistant while `switch.pctrl_paused` is `on`.
+
+Points to keep in mind:
+
+- The sysmodule only counts the time spent **inside a running game**. The HOME
+  menu is not counted, so the usage can be lower than the time the console was
+  on.
+- When the console wakes up, Home Assistant can show the previous retained
+  `used` value for a few seconds before the new one arrives. Ignore values that
+  last less than about 30 seconds.
+- Apply the limit to every user of the console; otherwise a child can switch to
+  another profile.
+
 ## Security model
 
 - The bridge does nothing unless `enabled` is `true` in `bridge.json`.
@@ -351,7 +412,10 @@ exactly like the other buttons.
   expected: the interesting data is produced while a game is running.
 - Only IPv4 literals are accepted for `broker_host`.
 - One broker connection per console, QoS 0 for the publications and for the
-  subscription. A command is not queued while the console is offline or asleep.
+  subscription, clean session. A command is not queued while the console is
+  offline or asleep: automations should re-send their target values
+  periodically instead of once.
+- Only the time spent inside a running game is counted, not the HOME menu.
 - A profile removed while the sysmodule was stopped leaves its entities in Home
   Assistant: after a reboot the bridge cannot know the retained discovery
   payload of the previous run. While the bridge is running, the removal is
@@ -395,6 +459,7 @@ pending. Replace `<uid>` by the account UID shown in the entity ids
 | `Command rejected ... invalid token` in `sdmc:/config/parental_control/sysmodule.log` | `token` in `bridge.json` differs from the token used by Home Assistant, or is missing/invalid |
 | `Invalid token ... only the read-only state is published` in the log | Use 16 to 128 characters from `A-Z a-z 0-9 . _ -`, not the documented example |
 | `Remote management is disabled` in the log | Enable **Admin → Remote settings** on the console |
+| `switch.pctrl_paused` turns back `off` right after `on`, or `Pause until sleep` is missing in the overlay | The power-management watcher is not running: look for `[Sleep]` lines in `sysmodule.log` (`Sleep watcher started` is expected) |
 | The whole console seems offline to Home Assistant | Expected while the console sleeps |
 | The `time` entities are missing | Home Assistant is older than 2026.5 (MQTT `time` platform) |
 | `Request extra time` is missing in the overlay | The bridge is not enabled in `bridge.json`, or the parental control is enabled without a configured bridge. A game must be running |

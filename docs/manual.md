@@ -98,6 +98,8 @@ Enabled                 Enabled
 Working mode            Blocking
 Notify remaining time   Activate
 Log level               INFO
+Pause until sleep       Off
+Remote settings         Allowed
 Set PIN
 Set limits
 Blocked games
@@ -114,6 +116,7 @@ Versions
 - `Set PIN` opens a new menu for setting the Admin PIN (see [Admin PIN setup](#admin-pin-setup)).
 - `Set limits` lets you define the play time limits (See [Setup limits](#setup-limits)).
 - `Blocked games` lets you block some games per user (See [Blocked games](#blocked-games)).
+- `Pause until sleep` (2.6.1-rs1, rachosol fork) pauses the parental control: the play time is not counted and nothing is blocked. The pause is kept in memory only and ends automatically when the console goes to sleep, shuts down or reboots. Set it back to `Off` to end it earlier; it can also be ended from Home Assistant. The item is only shown when the sysmodule could register its sleep watcher (see [Home Assistant integration](home-assistant.md#temporary-pause)).
 - `Remote settings` lets you allow or block the changes made from Home Assistant (only shown when the MQTT bridge is configured, see [Home Assistant integration](home-assistant.md)).
 
 #### Admin PIN setup
