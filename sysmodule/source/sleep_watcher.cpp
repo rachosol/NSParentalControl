@@ -21,6 +21,8 @@
 #include "helpers.h"
 #include "logger.h"
 
+using namespace alefbet::pctrl::logger;
+
 namespace alefbet::pctrl::sleep_watcher {
 
     namespace {
