@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <memory>
 #include <mutex>
+#include <atomic>
 #include <new>
 #include "logger.h"
 #include "database/history_db.h"
@@ -1159,6 +1160,53 @@ namespace alefbet::pctrl::helpers {
     bool isEnabled() {
         auto settings = loadSettings();
         return !settings.contains(SETTING_ENABLED) || settings[SETTING_ENABLED].int_value != 0;
+    }
+
+    namespace {
+        std::atomic<bool> g_temporaryPauseAvailable { false };
+        std::atomic<bool> g_temporarilyPaused { false };
+    }
+
+    /*! @brief Whether the temporary pause can be used.
+     *
+     * The pause is only offered when the sleep watcher (PSC module) is running:
+     * without it, a pause could never end before a reboot.
+     */
+    bool isTemporaryPauseAvailable() {
+        return g_temporaryPauseAvailable.load();
+    }
+
+    /*! @brief Marks the temporary pause as available or not (set by the sleep watcher). */
+    void setTemporaryPauseAvailable(bool available) {
+        g_temporaryPauseAvailable.store(available);
+        if(!available) {
+            g_temporarilyPaused.store(false);
+        }
+    }
+
+    /*! @brief Whether the parental control is temporarily paused (no counting, no blocking). */
+    bool isTemporarilyPaused() {
+        return g_temporarilyPaused.load();
+    }
+
+    /*! @brief Starts or ends the temporary pause.
+     *
+     * The state lives in memory only: it is never written to settings.bin, so a
+     * reboot ends it, and the sleep watcher ends it when the console sleeps.
+     *
+     * @param paused true to pause, false to resume.
+     * @return false if a pause was requested while it is not available.
+     */
+    bool setTemporaryPause(bool paused) {
+        if(paused && !g_temporaryPauseAvailable.load()) {
+            logError("[Helpers] Temporary pause requested but the sleep watcher is not running\n");
+            return false;
+        }
+        const bool previous = g_temporarilyPaused.exchange(paused);
+        if(previous != paused) {
+            logInfo("[Helpers] Temporary pause %s\n", paused ? "started" : "ended");
+        }
+        return true;
     }
 
     /*! @brief Enables or disables the parental control service.

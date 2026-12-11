@@ -104,6 +104,20 @@ void AdminMenuPanel::rebuildUI() {
         return true;
     });
 
+    // rachosol: temporary pause, ended by the console when it sleeps or reboots.
+    // Only shown when the sysmodule could register its sleep watcher.
+    const u32 pauseStatus = ipc::getTemporaryPauseStatus();
+    if((pauseStatus & 0x02) != 0) {
+        auto entryPause = new tsl::elm::ToggleListItem(tr("Pause until sleep"), (pauseStatus & 0x01) != 0, tr("Paused"), tr("Off"));
+        rootList_->addItem(entryPause);
+        entryPause->setStateChangedListener([entryPause](bool paused) -> bool {
+            if(!ipc::setTemporaryPause(paused)) {
+                entryPause->setState(!entryPause->getState());
+            }
+            return true;
+        });
+    }
+
     // Remote settings (Home Assistant), only when the bridge is configured
     const u32 bridgeStatus = ipc::getBridgeStatus();
     if((bridgeStatus & 0x01) != 0) {

@@ -997,6 +997,12 @@ namespace alefbet::pctrl::srv {
             case Ipc::Command::GetExtraTimeRequestStatus: {
                 return getExtraTimeRequestStatus(request);
             }
+            case Ipc::Command::SetTemporaryPause: {
+                return setTemporaryPause(request);
+            }
+            case Ipc::Command::GetTemporaryPauseStatus: {
+                return getTemporaryPauseStatus(request);
+            }
             default: {
                 logError("[Service] command %i not supported.\n", request->cmd());                
                 return Ipc::Result::BadInput;
@@ -1050,6 +1056,38 @@ namespace alefbet::pctrl::srv {
 
         request->appendReplyValue(status);
 
+        return Ipc::Result::Ok;
+    }
+
+    /*! @brief rachosol: starts or ends the temporary pause (overlay, after the PIN).
+     *
+     * @param request IPC request containing 1 (pause) or 0 (resume) as a u8.
+     * @return Ipc::Result::Error when a pause is requested while unavailable.
+     */
+    Ipc::Result Service::setTemporaryPause(Ipc::Request* request) {
+        u8 paused = 0;
+        Ipc::Result rc = request->readRequestValue(paused);
+        if(rc != Ipc::Result::Ok) {
+            logError("[Service] Could not read request value (temporary pause)\n");
+            return rc;
+        }
+
+        if(!helpers::setTemporaryPause(paused != 0)) {
+            return Ipc::Result::Error;
+        }
+
+        if(bridge_ != nullptr) {
+            bridge_->requestStateRefresh();
+        }
+        return Ipc::Result::Ok;
+    }
+
+    /*! @brief rachosol: bit 0 paused, bit 1 pause available. */
+    Ipc::Result Service::getTemporaryPauseStatus(Ipc::Request* request) {
+        u32 status = 0;
+        status |= helpers::isTemporarilyPaused() ? 0x01 : 0;
+        status |= helpers::isTemporaryPauseAvailable() ? 0x02 : 0;
+        request->appendReplyValue(status);
         return Ipc::Result::Ok;
     }
 

@@ -116,6 +116,13 @@ namespace alefbet::pctrl {
         bool isEnabled();
         void setEnabled(bool enabled);
 
+        /* Temporary pause (rachosol): in memory only, cleared when the console
+         * goes to sleep or shuts down, and therefore also by a reboot. */
+        bool isTemporaryPauseAvailable();
+        void setTemporaryPauseAvailable(bool available);
+        bool isTemporarilyPaused();
+        bool setTemporaryPause(bool paused);
+
         // Bonus time management (extra minutes granted for the current day)
         u16 getBonusTimeForUser(const std::string& userId);
         void addBonusTimeForUser(const std::string& userId, u16 minutes);

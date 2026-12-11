@@ -52,6 +52,7 @@ namespace alefbet::pctrl::bridge {
     struct Snapshot {
         bool enabled = true;                 ///< Parental control enabled on the console.
         bool remoteManagement = false;       ///< Remote writes allowed (opt-in from the console).
+        bool paused = false;                 ///< rachosol: temporary pause active (in memory, ends on sleep).
         std::string version;                 ///< Sysmodule version.
         std::string currentUserUid;          ///< UID of the user currently playing (empty if none).
         std::string currentUser;             ///< Nickname of the user currently playing (empty if none).

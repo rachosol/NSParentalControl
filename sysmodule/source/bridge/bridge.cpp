@@ -185,6 +185,7 @@ namespace alefbet::pctrl::bridge {
     Snapshot Bridge::buildSnapshot() {
         Snapshot snapshot;
         snapshot.enabled = helpers::isEnabled();
+        snapshot.paused = helpers::isTemporarilyPaused();
         snapshot.remoteManagement = status().remoteManagement;
 #ifdef VERSION
         snapshot.version = VERSION;
@@ -430,6 +431,15 @@ namespace alefbet::pctrl::bridge {
                 NotificationsController::notifyRemoteSettingsChanged(tr("Parental control settings updated remotely"));
                 break;
             }
+            case payload::CommandKind::Paused: {
+                if(!helpers::setTemporaryPause(command.value != 0)) {
+                    logError("[Bridge] Temporary pause refused: the sleep watcher is not running\n");
+                } else {
+                    logInfo("[Bridge] Temporary pause changed remotely: %s\n", command.value != 0 ? "on" : "off");
+                    NotificationsController::notifyRemoteSettingsChanged(tr("Parental control settings updated remotely"));
+                }
+                break;
+            }
             default:
                 return;
         }
@@ -476,6 +486,7 @@ namespace alefbet::pctrl::bridge {
         // entry in the settings (the UID comes from the network). The global
         // commands (enabled, dismiss) carry no UID.
         if(command.kind != payload::CommandKind::Enabled &&
+           command.kind != payload::CommandKind::Paused &&
            command.kind != payload::CommandKind::DismissExtraTime) {
             const auto user = helpers::getUserFromAccountUid(helpers::accountUidFromString(command.uid));
             if(!user.isValid()) {

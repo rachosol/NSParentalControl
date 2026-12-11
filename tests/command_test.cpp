@@ -73,11 +73,13 @@ static const std::vector<Command> kAllCommands = {
     Command::GetBridgeStatus,
     Command::SetRemoteManagement,
     Command::RequestExtraTime,
-    Command::GetExtraTimeRequestStatus
+    Command::GetExtraTimeRequestStatus,
+    Command::SetTemporaryPause,
+    Command::GetTemporaryPauseStatus
 };
 
 TEST(command_count) {
-    CHECK_EQ(kAllCommands.size(), 38u);
+    CHECK_EQ(kAllCommands.size(), 40u);
 }
 
 TEST(command_first_and_last_ordinals) {
@@ -87,6 +89,8 @@ TEST(command_first_and_last_ordinals) {
     CHECK_EQ(static_cast<int>(Command::SetRemoteManagement), 35);
     CHECK_EQ(static_cast<int>(Command::RequestExtraTime), 36);
     CHECK_EQ(static_cast<int>(Command::GetExtraTimeRequestStatus), 37);
+    CHECK_EQ(static_cast<int>(Command::SetTemporaryPause), 38);
+    CHECK_EQ(static_cast<int>(Command::GetTemporaryPauseStatus), 39);
 }
 
 TEST(extra_time_request_status_layout) {

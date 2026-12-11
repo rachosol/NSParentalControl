@@ -454,6 +454,42 @@ namespace alefbet::pctrl::ipc {
         return true;
     }
 
+    /*! @brief rachosol: gets the temporary pause state via IPC.
+     * @return A bitmask: bit 0 paused, bit 1 pause available. 0 on error. */
+    u32 getTemporaryPauseStatus() {
+        if(!isAvailable()) {
+            logError("[IPC] service not available\n");
+            return 0;
+        }
+
+        u32 status = 0;
+        auto& service = getAppContext().pctrl_service;
+        Result res = serviceDispatchOut(&service, (u32)Ipc::Command::GetTemporaryPauseStatus, status);
+        if(R_FAILED(res)) {
+            logError("[IPC] An error occured while getting the temporary pause state.\n");
+            return 0;
+        }
+        return status;
+    }
+
+    /*! @brief rachosol: starts or ends the temporary pause via IPC.
+     * @return true if successful (false when the pause is not available). */
+    bool setTemporaryPause(bool paused) {
+        if(!isAvailable()) {
+            logError("[IPC] service not available\n");
+            return false;
+        }
+
+        u8 value = paused ? 1 : 0;
+        auto& service = getAppContext().pctrl_service;
+        Result res = serviceDispatchIn(&service, (u32)Ipc::Command::SetTemporaryPause, value);
+        if(R_FAILED(res)) {
+            logError("[IPC] An error occured while changing the temporary pause.\n");
+            return false;
+        }
+        return true;
+    }
+
     /*! @brief Requests extra play time for the current user via IPC.
      * @return The request status; result 0xFF when the IPC call failed. */
     Ipc::ExtraTimeRequestStatus requestExtraTime() {

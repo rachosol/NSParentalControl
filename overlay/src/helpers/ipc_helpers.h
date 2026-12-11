@@ -79,6 +79,8 @@ namespace alefbet::pctrl::ipc {
     // Home Assistant bridge
     u32 getBridgeStatus();
     bool setRemoteManagement(bool enabled);
+    u32 getTemporaryPauseStatus();        // rachosol: bit 0 paused, bit 1 available
+    bool setTemporaryPause(bool paused);  // rachosol
 
     // Extra time request (Home Assistant bridge)
     Ipc::ExtraTimeRequestStatus requestExtraTime();

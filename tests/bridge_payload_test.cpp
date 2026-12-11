@@ -152,6 +152,7 @@ TEST(discovery_payload_has_no_writable_entities_when_token_is_empty) {
 
     // The bridge stays read-only: no command topic and no token template
     CHECK_TRUE(components->get("enabled") == nullptr);
+    CHECK_TRUE(components->get("paused") == nullptr);
     CHECK_TRUE(components->get("u_1234_5678_limit") == nullptr);
     CHECK_TRUE(components->get("u_1234_5678_bedtime") == nullptr);
     CHECK_TRUE(components->get("u_1234_5678_start") == nullptr);
@@ -195,6 +196,7 @@ TEST(discovery_payload_reports_its_components) {
     };
 
     CHECK_TRUE(has("enabled", "switch"));
+    CHECK_TRUE(has("paused", "switch"));
     CHECK_TRUE(has("current_user", "sensor"));
     CHECK_TRUE(has("remote_management", "binary_sensor"));
     CHECK_TRUE(has("extra_time_request", "binary_sensor"));
@@ -466,6 +468,7 @@ TEST(decode_topic_all_kinds) {
     CHECK_TRUE(decodeTopic("pctrl/cmd/1234:5678/start", makeConfig()).kind == CommandKind::GameStart);
     CHECK_TRUE(decodeTopic("pctrl/cmd/1234:5678/bonus", makeConfig()).kind == CommandKind::Bonus);
     CHECK_TRUE(decodeTopic("pctrl/cmd/enabled", makeConfig()).kind == CommandKind::Enabled);
+    CHECK_TRUE(decodeTopic("pctrl/cmd/paused", makeConfig()).kind == CommandKind::Paused);
 }
 
 TEST(decode_topic_rejects_unknown_topics) {
@@ -694,4 +697,46 @@ TEST(decode_payload_rejects_oversized_payloads) {
 
 int main() {
     return ::tf::runAll();
+}
+
+// rachosol: temporary pause
+TEST(state_paused_follows_the_snapshot) {
+    auto snapshot = makeSnapshot();
+    const auto* off = findState(buildStates(snapshot, makeConfig()), "pctrl/state/paused");
+    CHECK_TRUE(off != nullptr);
+    if(off != nullptr) CHECK_EQ(*off, std::string("OFF"));
+
+    snapshot.paused = true;
+    const auto messages = buildStates(snapshot, makeConfig());
+    const auto* on = findState(messages, "pctrl/state/paused");
+    CHECK_TRUE(on != nullptr);
+    if(on != nullptr) CHECK_EQ(*on, std::string("ON"));
+}
+
+TEST(decode_payload_paused_accepts_on_and_off_with_the_token) {
+    auto config = makeConfig();
+    auto command = decodeTopic("pctrl/cmd/paused", config);
+    CHECK_TRUE(decodePayload(command, "{\"token\":\"secret-token-1234\",\"value\":0}", config));
+    CHECK_EQ(command.value, 0);
+
+    command = decodeTopic("pctrl/cmd/paused", config);
+    CHECK_TRUE(decodePayload(command, "{\"token\":\"secret-token-1234\",\"value\":\"ON\"}", config));
+    CHECK_EQ(command.value, 1);
+
+    command = decodeTopic("pctrl/cmd/paused", config);
+    CHECK_TRUE(!decodePayload(command, "{\"token\":\"wrong-token-123456\",\"value\":0}", config));
+}
+
+TEST(discovery_payload_exposes_the_pause_switch) {
+    const auto payload = buildDiscovery(makeSnapshot(), makeConfig());
+    json::Value root;
+    CHECK_TRUE(json::parse(payload, root));
+    const json::Value* components = root.get("cmps");
+    CHECK_TRUE(components != nullptr);
+    if(components == nullptr) return;
+    const json::Value* paused = components->get("paused");
+    CHECK_TRUE(paused != nullptr);
+    if(paused == nullptr) return;
+    CHECK_EQ(paused->getString("cmd_t"), std::string("pctrl/cmd/paused"));
+    CHECK_EQ(paused->getString("stat_t"), std::string("pctrl/state/paused"));
 }

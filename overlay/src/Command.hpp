@@ -42,7 +42,9 @@ namespace Ipc {
         GetBridgeStatus,            /*! Returns the Home Assistant bridge state: bit 0 enabled, bit 1 remote management allowed, bit 2 connected. */
         SetRemoteManagement,        /*! Enables or disables the remote settings (Home Assistant). Argument: u8 (0 or 1). */
         RequestExtraTime,           /*! Requests more play time for the current user. Reply: ExtraTimeRequestStatus. */
-        GetExtraTimeRequestStatus   /*! Returns the pending extra time request. Reply: ExtraTimeRequestStatus. */
+        GetExtraTimeRequestStatus,  /*! Returns the pending extra time request. Reply: ExtraTimeRequestStatus. */
+        SetTemporaryPause,          /*! rachosol: starts (1) or ends (0) the temporary pause. Argument: u8. Fails when unavailable. */
+        GetTemporaryPauseStatus     /*! rachosol: bit 0 paused, bit 1 pause available (sleep watcher running). Reply: u32. */
     };
 
 

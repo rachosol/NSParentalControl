@@ -339,6 +339,22 @@ namespace alefbet::pctrl::bridge::payload {
                       .key("icon").value("mdi:shield-home")
                   .endObject();
 
+            // rachosol: temporary pause, ended by the console when it sleeps
+            addComponent(components, "paused", "switch");
+            writer.key("paused").beginObject()
+                      .key("p").value("switch")
+                      .key("name").value("Temporary pause")
+                      .key("uniq_id").value("pctrl_paused")
+                      .key("default_entity_id").value("switch.pctrl_paused")
+                      .key("cmd_t").value(base + "/cmd/paused")
+                      .key("pl_on").value(std::string("{\"token\":\"") + config.token + "\",\"value\":1}")
+                      .key("pl_off").value(std::string("{\"token\":\"") + config.token + "\",\"value\":0}")
+                      .key("stat_t").value(base + "/state/paused")
+                      .key("stat_on").value("ON")
+                      .key("stat_off").value("OFF")
+                      .key("icon").value("mdi:pause-circle")
+                  .endObject();
+
             // Global dismiss button of the extra time request (no user)
             addComponent(components, "extra_time_dismiss", "button");
             writer.key("extra_time_dismiss").beginObject()
@@ -569,6 +585,7 @@ namespace alefbet::pctrl::bridge::payload {
         messages.reserve(10 + snapshot.users.size() * 6);
 
         messages.push_back({base + "/state/enabled", snapshot.enabled ? "ON" : "OFF"});
+        messages.push_back({base + "/state/paused", snapshot.paused ? "ON" : "OFF"});
         messages.push_back({base + "/state/remote_management", snapshot.remoteManagement ? "ON" : "OFF"});
         messages.push_back({base + "/state/current_user", snapshot.currentUser.empty() ? "none" : snapshot.currentUser});
         messages.push_back({base + "/state/running_game", snapshot.runningTitle.empty() ? "none" : snapshot.runningTitle});
@@ -624,6 +641,11 @@ namespace alefbet::pctrl::bridge::payload {
         const std::string_view rest = topic.substr(prefix.size());
         if(rest == "enabled") {
             command.kind = CommandKind::Enabled;
+            return command;
+        }
+
+        if(rest == "paused") {
+            command.kind = CommandKind::Paused;
             return command;
         }
 
@@ -725,6 +747,7 @@ namespace alefbet::pctrl::bridge::payload {
         }
 
         switch(command.kind) {
+            case CommandKind::Paused:
             case CommandKind::Enabled: {
                 bool enabled = false;
                 if(!parseEnabledValue(*value, enabled)) {

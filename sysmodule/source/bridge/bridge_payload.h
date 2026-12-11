@@ -36,6 +36,7 @@ namespace alefbet::pctrl::bridge::payload {
         GameStart,   ///< Sets the earliest play time of a user (minutes since midnight).
         Bonus,       ///< Grants extra minutes to a user for today.
         Enabled,     ///< Enables or disables the parental control.
+        Paused,      ///< rachosol: starts (1) or ends (0) the temporary pause.
         DismissExtraTime ///< Dismisses the pending extra time request (global, no user).
     };
 

@@ -31,6 +31,7 @@
 #include "monitor.h"
 #include "i18n/i18n.h"
 #include "bridge/bridge.h"
+#include "sleep_watcher.h"
 
 using namespace alefbet::pctrl::logger;
 using namespace alefbet::pctrl::database::settings;
@@ -59,6 +60,10 @@ extern "C" {
     alignas(ams::os::MemoryPageSize) constinit u8 g_thread_service_memory[ThreadServiceStackRequiredSizeAligned];
     alignas(ams::os::MemoryPageSize) constinit u8 g_thread_monitor_memory[ThreadMonitorStackRequiredSizeAligned];
     alignas(ams::os::MemoryPageSize) constinit u8 g_thread_bridge_memory[ThreadBridgeStackRequiredSizeAligned];
+
+    // rachosol: the sleep watcher only waits on an event and flips a flag
+    constexpr size_t ThreadSleepStackRequiredSizeAligned = ams::util::AlignUp(ams::util::AlignUp(16_KB, 128), ams::os::MemoryPageSize);
+    alignas(ams::os::MemoryPageSize) constinit u8 g_thread_sleep_memory[ThreadSleepStackRequiredSizeAligned];
 
     // Minimize fs resource usage
     u32 __nx_fsdev_direntry_cache_size = 1;
@@ -133,6 +138,7 @@ extern "C" {
         hidsysInitialize();
         pmdmntInitialize();
         nsInitialize();
+        alefbet::pctrl::sleep_watcher::initializeService();
         smExit();
     }
 
@@ -180,6 +186,10 @@ namespace alefbet::pctrl {
 
         monitor->setService(service);
         monitor->loop();
+    }
+
+    void startSleepWatcher(void* arg) {
+        alefbet::pctrl::sleep_watcher::loop(arg);
     }
 
     void startBridge(void* bridge) {
@@ -267,6 +277,16 @@ int main(int argc, char **argv)
     if(R_FAILED(rc)) {
         logError("Could not start the bridge thread, error %i:%i.\n", R_MODULE(rc), R_DESCRIPTION(rc));
         return 7;
+    }
+
+    // rachosol: the temporary pause is only offered while this thread runs
+    Thread threadSleep;
+    rc = threadCreate(&threadSleep, alefbet::pctrl::startSleepWatcher, nullptr, g_thread_sleep_memory, ThreadSleepStackRequiredSizeAligned, 0x2c, -2);
+    if(R_SUCCEEDED(rc)) {
+        rc = threadStart(&threadSleep);
+    }
+    if(R_FAILED(rc)) {
+        logError("Could not start the sleep watcher thread, error %i:%i. Temporary pause disabled.\n", R_MODULE(rc), R_DESCRIPTION(rc));
     }
 
     rc = threadWaitForExit(&threadIpc);

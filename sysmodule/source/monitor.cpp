@@ -143,6 +143,9 @@ namespace alefbet::pctrl::srv {
                                settings[SETTING_ENABLED].int_value != 0;
         if(!isEnabled) return false;
 
+        // rachosol: temporary pause, nothing is blocked (also cancels a running countdown)
+        if(helpers::isTemporarilyPaused()) return false;
+
         const auto& userId = accountUidToString(user.uid);
         const auto titleId = getRunningApplicationTitleId(pid);
         const auto eval = core::evaluatePlayRules(getEffectiveDailyLimit(userId),
@@ -228,6 +231,7 @@ namespace alefbet::pctrl::srv {
         structs::UserData user;
         u64 pid = 0;
         bool wasEnabled = false;
+        bool wasPaused = false;
         u64 nextIterationNs = nowInNanos();
 
         while(true) {
@@ -277,6 +281,23 @@ namespace alefbet::pctrl::srv {
             if(!wasEnabled) {
                 logInfo("[Monitoring] Parental control is now enabled.\n");
                 wasEnabled = true;
+            }
+
+            // rachosol: temporary pause (in memory, ended by sleep, shutdown or a
+            // command). Nothing is recorded nor enforced, as when disabled.
+            if(helpers::isTemporarilyPaused()) {
+                if(!wasPaused) {
+                    logInfo("[Monitor] Temporary pause: usage not recorded\n");
+                    wasPaused = true;
+                }
+                resetTimeJumpState();
+                svcSleepThread(1'000'000'000ULL);
+                nextIterationNs = nowInNanos();
+                continue;
+            }
+            if(wasPaused) {
+                logInfo("[Monitor] Temporary pause ended: usage recorded again\n");
+                wasPaused = false;
             }
 
             if(!notified_) {
