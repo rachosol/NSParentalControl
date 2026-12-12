@@ -306,6 +306,13 @@ s'exécutent deux fois par minute ; `sensor.pctrl_current_user` passe à `none`
 toutes les quelques minutes. Détails dans *Writing limits without flooding the
 screen* de [docs/home-assistant.md](../home-assistant.md).
 
+Pour une console gérée par l'intégration officielle Nintendo, la même règle
+s'applique avec une **tolérance d'1 minute** : son utilisation et le total
+partagé se mettent à jour à des secondes différentes. De plus, quand la cible
+dépend de deux capteurs, elle peut sauter pendant quelques millisecondes (60 →
+69 → 60) le temps que l'un d'eux se mette à jour ; exigez qu'elle soit **stable
+pendant ~10 s** avant d'écrire.
+
 ---
 
 ## Testé avec

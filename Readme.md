@@ -291,6 +291,12 @@ plus a state trigger runs twice a minute; `sensor.pctrl_current_user` flips to
 `none` every few minutes. Details in *Writing limits without flooding the
 screen* of [docs/home-assistant.md](docs/home-assistant.md).
 
+For a console managed by the official Nintendo integration, the same applies
+with a **1-minute tolerance**: its own usage and the shared total update at
+different seconds. Also, when a target is derived from two sensors, it can jump
+for a few milliseconds (60 → 69 → 60) while one of them catches up; require it
+to be **stable for ~10 s** before writing.
+
 ---
 
 ## Tested With

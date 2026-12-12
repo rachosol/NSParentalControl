@@ -307,6 +307,13 @@ Zustandsauslöser läuft zweimal pro Minute; `sensor.pctrl_current_user` springt
 alle paar Minuten auf `none`. Details unter *Writing limits without flooding the
 screen* in [docs/home-assistant.md](../home-assistant.md).
 
+Für eine Konsole der offiziellen Nintendo-Integration gilt dasselbe mit einer
+**Toleranz von 1 Minute**: Ihre eigene Nutzung und die gemeinsame Summe
+aktualisieren sich in unterschiedlichen Sekunden. Wird das Ziel aus zwei
+Sensoren berechnet, kann es außerdem für einige Millisekunden springen (60 → 69
+→ 60), bis einer nachzieht; verlange, dass es **etwa 10 s stabil** ist, bevor
+geschrieben wird.
+
 ---
 
 ## Getestet mit

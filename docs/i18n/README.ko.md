@@ -285,6 +285,8 @@ Home Assistant 없이 알림을 받는 방법은 [알림 가이드](../notificat
 자세한 내용은 [docs/home-assistant.md](../home-assistant.md)의
 *Writing limits without flooding the screen*을 참고하세요.
 
+공식 Nintendo 통합으로 관리하는 콘솔에도 같은 규칙을 **1분 허용 오차**로 적용합니다. 콘솔 자체 사용 시간과 공유 합계가 서로 다른 초에 갱신되기 때문입니다. 또한 목표값을 두 센서에서 계산하는 경우, 한쪽이 따라잡는 몇 밀리초 동안 값이 튈 수 있습니다(60 → 69 → 60). 쓰기 전에 **약 10초간 안정**되어 있는지 확인하세요.
+
 ---
 
 ## 테스트 환경

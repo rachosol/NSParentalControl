@@ -389,9 +389,10 @@ Write a limit only in these cases:
 | The user is not playing | — | never |
 
 For a console managed by the Nintendo integration, use the same rule with the
-console as the unit: write when the limit goes up, when nothing is left, after a
-manual change, or at most every 5 min while it is in use (it synced or its
-usage changed in the last ~10 min). Leave an idle console alone; it is
+console as the unit: write when nothing is left or after a manual change;
+otherwise only when the target differs by **2 min or more**, either at once if
+the limit goes up or at most every 5 min while the console is in use (it synced
+or its usage changed in the last ~10 min). Leave an idle console alone; it is
 adjusted as soon as it shows activity.
 
 Traps already found in practice:
@@ -405,6 +406,17 @@ Traps already found in practice:
   `used + remaining` is one higher. Writing every difference makes the limit
   bounce (60 → 61 → 60) with two notifications per minute. Hence the 2-minute
   tolerance for the active user; `remaining = 0` is still written at once.
+- **The same ±1 on a Nintendo console.** If its target is "its own usage +
+  the shared remaining minutes", the two values arrive at different seconds and
+  the target bounces 60 ↔ 61. Writing "the limit went up" at once produced a
+  notification each time; use the same tolerance (differences of 1 minute are
+  only written when nothing is left or after a manual change).
+- **Millisecond spikes of a derived target.** When Nintendo reports a new usage
+  (for example 1 → 10 min), a template that adds it to the shared remaining
+  minutes can read 69 for a few milliseconds before the shared total catches
+  up, and a state trigger writes it (9 extra minutes, plus another notification
+  to correct it). Use `for: "00:00:10"` on the state trigger and require the
+  target's `last_changed` to be at least 10 s old in the condition.
 - **Do not write to users who are not playing.** Their target drops every
   minute while the others play, and each change is a notification.
 - **Double triggers.** An automation triggered both by a `time_pattern` and by

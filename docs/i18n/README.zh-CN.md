@@ -269,6 +269,8 @@ Nintendo 集成在其主机上也是如此）。你可以每分钟重新计算�
 几分钟会变成 `none`。详情见 [docs/home-assistant.md](../home-assistant.md) 中的
 *Writing limits without flooding the screen*。
 
+对于由官方 Nintendo 集成管理的主机，规则相同，但容差为 **1 分钟**：它自身的使用时间和共享总时间在不同的秒更新。另外，当目标值由两个传感器计算得出时，在其中一个更新完成前，它可能会跳变几毫秒（60 → 69 → 60）；写入前应要求它 **稳定约 10 秒**。
+
 ---
 
 ## 测试环境

@@ -296,6 +296,12 @@ minuto; `sensor.pctrl_current_user` vira `none` a cada poucos minutos. Detalhes
 em *Writing limits without flooding the screen* de
 [docs/home-assistant.md](../home-assistant.md).
 
+Para um console da integração oficial da Nintendo vale o mesmo, com uma
+**tolerância de 1 minuto**: o uso dele e o total compartilhado se atualizam em
+segundos diferentes. Além disso, quando o alvo é calculado a partir de dois
+sensores, ele pode saltar por alguns milissegundos (60 → 69 → 60) enquanto um
+deles se atualiza; exija que fique **estável por ~10 s** antes de escrever.
+
 ---
 
 ## Testado com
