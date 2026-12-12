@@ -3,7 +3,7 @@
 [![platform](https://img.shields.io/badge/platform-Switch-898c8c?logo=C++.svg)](https://gbatemp.net/forums/nintendo-switch.283/?prefix_id=44)
 [![language](https://img.shields.io/badge/language-C++-ba1632?logo=C++.svg)](https://github.com/topics/cpp)
 [![GPLv3 License](https://img.shields.io/badge/license-GPLv3-189c11.svg)](https://www.gnu.org/licenses/old-licenses/gpl-3.0.en.html)
-[![Version](https://img.shields.io/badge/version-2.6.1--rs1-blue)](https://github.com/rachosol/NSParentalControl/tree/rachosol/control-compartido)
+[![Version](https://img.shields.io/badge/version-2.6.1--rs3-blue)](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3)
 [![Build](https://github.com/rachosol/NSParentalControl/actions/workflows/build.yml/badge.svg?branch=rachosol/control-compartido)](https://github.com/rachosol/NSParentalControl/actions/workflows/build.yml)
 [![Upstream](https://img.shields.io/badge/fork%20of-TristanIsrael%2FNSParentalControl-lightgrey)](https://github.com/TristanIsrael/NSParentalControl)
 
@@ -13,7 +13,7 @@ This repository is an active fork of
 [NSParentalControl](https://github.com/TristanIsrael/NSParentalControl) by
 @TristanIsrael, built on the Home Assistant bridge proposed by @duducs9 in
 [PR #82](https://github.com/TristanIsrael/NSParentalControl/pull/82). The
-current version is **2.6.1-rs3** (branch `rachosol/control-compartido`). It
+current version is **[2.6.1-rs3](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3)** (branch `rachosol/rs3`). It
 keeps the original behaviour: the parental control works **offline and
 locally** on the console, and the network bridge is optional and disabled by
 default. On top of it, this fork adds:
@@ -223,11 +223,14 @@ Libraries linked or code reused:
 
 ⚠️ Since version 2.0 you have to install **[Ultrahand Overlay](https://github.com/ppkantorski/Ultrahand-Overlay)**. Please look at its documentation to know how to install it and how to enable the notifications.
 
-2. Get the package. This fork publishes no GitHub release: download the
-   `nsparentalcontrol` artifact of the latest successful
+2. Get the package from the
+   [**2.6.1-rs3 release**](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3):
+   `NSParentalControl-2.6.1-rs3-HA.zip`, plus `ovlmenu.ovl` for the full-screen
+   lock screen and `SHA256SUMS.txt` to check the downloads. Builds of newer
+   commits are the `nsparentalcontrol` artifact of the
    [Build workflow](https://github.com/rachosol/NSParentalControl/actions/workflows/build.yml)
-   run (see [Automated build](#automated-build-github-actions)). It contains
-   `NSParentalControl-<version>-HA.zip`. Upstream releases remain available on
+   (see [Automated build](#automated-build-github-actions)). Upstream releases
+   remain available on
    [GitHub](https://github.com/TristanIsrael/NSParentalControl/releases/latest).
 
 **The release is a ZIP file whose entries are relative to the root of the SD
@@ -243,7 +246,7 @@ Here are the files and their destination:
 | boot2.flag | /atmosphere/contents/4200000000003103/flags | Mandatory file to make the sysmodule start at boot |
 | parental_control.ovl | /switch/.overlays | The overlay (needs Ultrahand Overlay) |
 | bridge.json.example | /config/parental_control | Optional Home Assistant bridge template, disabled. Copy it to `bridge.json` only to use the bridge |
-| ovlmenu.ovl (optional, from [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay)) | /switch/.overlays | Ultrahand 2.6.4 menu with the lock request, for the full-screen lock screen. Replaces the original menu |
+| ovlmenu.ovl (optional, attached to the [release](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3), built from [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay)) | /switch/.overlays | Ultrahand 2.6.4 menu with the lock request, for the full-screen lock screen. Replaces the original menu |
 
 Never overwrite `/config/parental_control/settings.bin` or `sessions.bin` (PIN,
 limits and usage history).
