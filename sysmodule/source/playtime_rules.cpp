@@ -178,4 +178,19 @@ namespace alefbet::pctrl::core {
         return result;
     }
 
+    int pickFallbackUser(const std::vector<FallbackCandidate>& candidates) {
+        int chosen = -1;
+        for(size_t i = 0 ; i < candidates.size() ; i++) {
+            if(chosen < 0) { chosen = static_cast<int>(i); continue; }
+            const auto& best = candidates[static_cast<size_t>(chosen)];
+            const auto& c = candidates[i];
+            if(c.blocked != best.blocked) {
+                if(c.blocked) chosen = static_cast<int>(i);
+            } else if(c.remainingTimeInMinutes < best.remainingTimeInMinutes) {
+                chosen = static_cast<int>(i);
+            }
+        }
+        return chosen;
+    }
+
 }

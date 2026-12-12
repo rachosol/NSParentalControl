@@ -1055,6 +1055,38 @@ namespace alefbet::pctrl::helpers {
         return true;
     }
 
+    /*! @brief rachosol rs4: process of the album applet, which also hosts the homebrew menu.
+     *
+     * Atmosphère runs the homebrew menu in place of the album applet. Both have
+     * the same program ID and cannot be told apart, so the album is handled as
+     * the homebrew menu: counted as play time and closed when play time is over.
+     *
+     * @return The process ID, or 0 when the album applet is not running.
+     */
+    u64 getAlbumAppletPid() {
+        constexpr u64 AlbumAppletProgramId = 0x010000000000100D; // photoViewer / hbmenu
+        u64 process_id = 0;
+        if(R_FAILED(pmdmntGetProcessId(&process_id, AlbumAppletProgramId))) return 0;
+        return process_id;
+    }
+
+    /*! @brief rachosol rs4: closes the album applet (homebrew menu); the HOME menu comes back. */
+    bool terminateAlbumApplet(u64 pid) {
+        if(pid == 0) return false;
+        if(R_FAILED(pmshellInitialize())) {
+            logError("[Helpers] Could not initialize pm:shell\n");
+            return false;
+        }
+        const ::Result rc = pmshellTerminateProcess(pid);
+        pmshellExit();
+        if(R_FAILED(rc)) {
+            logError("[Helpers] Could not close the album applet (err %i:%i)\n", R_MODULE(rc), R_DESCRIPTION(rc));
+            return false;
+        }
+        logInfo("[Helpers] Album applet (homebrew menu) closed\n");
+        return true;
+    }
+
     /*! @brief Checks whether the currently running title is blacklisted for the current user.
      *
      * @return true if the title is blacklisted, false otherwise.

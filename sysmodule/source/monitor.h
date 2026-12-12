@@ -67,6 +67,8 @@ namespace alefbet::pctrl::srv {
             void lockIfStopped(u64 pid, const AccountUid& uid);                                // rachosol
             void refreshParentalLock();                                                         // rachosol
             bool isUserContextSettled(u64 pid);
+            structs::UserData getEffectiveUser();                                               // rachosol rs4
+            void handleAlbumApplet(bool record);                                                // rachosol rs4
 
         private:
             alefbet::pctrl::srv::Service* service_ = nullptr;
@@ -84,6 +86,8 @@ namespace alefbet::pctrl::srv {
             u64 launchTimeNs_ = 0;
             bool userSelectionSeen_ = false;
             bool userSelectedBeforeLaunch_ = false;
+
+            UserUid lastFallbackUserId_;   // rachosol rs4: last user whose rules were applied without a user (log only)
     };    
 
 };

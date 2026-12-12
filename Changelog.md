@@ -1,5 +1,11 @@
 # Changelog
 
+## Release 2.6.1-rs4 (rachosol fork)
+
+- **No user selected:** homebrew forwarders, a game launched with R held (homebrew menu by title takeover) and the first minutes after the console starts run without a user. Their time was neither counted nor limited, so the console could be used outside the play window. Now the rules of the most restrictive user of the console apply (the one whose play time is over, otherwise the one with the least time left; ties keep the user list order) and the time is counted for that user.
+- **Homebrew menu in the album:** the album applet (which Atmosphère replaces with the homebrew menu) is counted as play time when no game is running, and closed within seconds, with the lock screen, when the play time is over. The album and the homebrew menu cannot be told apart, so viewing screenshots is also limited.
+- Not tested on a console yet.
+
 ## Release 2.6.1-rs3 (rachosol fork)
 
 ### Lock screen

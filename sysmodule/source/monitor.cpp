@@ -118,6 +118,82 @@ namespace alefbet::pctrl::srv {
                nowInNanos() - launchTimeNs_ >= UserSelectionGracePeriodInNanos;
     }
 
+    /*! @brief rachosol rs4: user whose rules apply to what is running.
+     *
+     * The current user (last user opened since the console started) when there
+     * is one. Otherwise (homebrew forwarders, a game launched with R held, the
+     * homebrew menu, right after the console started) the most restrictive user
+     * of the console is chosen (core::pickFallbackUser), so that nothing runs
+     * unlimited and its time is counted. The returned user is invalid only
+     * when the console has no user.
+     */
+    structs::UserData Monitor::getEffectiveUser() {
+        const auto current = getCurrentUser();
+        if(current.isValid()) {
+            lastFallbackUserId_.clear();
+            return current;
+        }
+
+        const auto users = getUsersList();
+        std::vector<core::FallbackCandidate> candidates;
+        candidates.reserve(users.size());
+        const auto now = getAdjustedCurrentTime();
+        for(const auto& u : users) {
+            const auto userId = accountUidToString(u.uid);
+            const auto eval = core::evaluatePlayRules(getEffectiveDailyLimit(userId),
+                                                      getUserUsageTimeForToday(u.uid),
+                                                      now,
+                                                      getGameStartTime(userId),
+                                                      getBedtime(userId),
+                                                      false,
+                                                      false);
+            candidates.push_back({eval.shouldBlock, eval.remainingTimeInMinutes});
+        }
+
+        const int index = core::pickFallbackUser(candidates);
+        if(index < 0) return structs::UserData{};
+
+        const auto& chosen = users[static_cast<size_t>(index)];
+        const auto chosenId = accountUidToString(chosen.uid);
+        if(chosenId != lastFallbackUserId_) {
+            logInfo("[Monitor] No user selected: the rules of %s apply\n", chosen.nickname.c_str());
+            lastFallbackUserId_ = chosenId;
+        }
+        return chosen;
+    }
+
+    /*! @brief rachosol rs4: counts and limits the album applet (homebrew menu).
+     *
+     * Only when no application is running: an application in the background
+     * is handled by the regular rules. When the play time is over the applet
+     * is closed and the lock screen is shown.
+     *
+     * @param record Whether to record one minute of usage (monitoring loop only).
+     */
+    void Monitor::handleAlbumApplet(bool record) {
+        if(getRunningApplicationPid() != 0) return;
+        const u64 albumPid = getAlbumAppletPid();
+        if(albumPid == 0) return;
+
+        const auto user = getEffectiveUser();
+        if(!user.isValid()) return;
+
+        if(record) {
+            constexpr u64 AlbumAppletProgramId = 0x010000000000100D;
+            const auto& entry = addToHistory(user.uid, AlbumAppletProgramId, MainLoopDelayInMinutes.count());
+            if(!entry.isValid()) logError("[Monitor] The usage of the homebrew menu could not be recorded\n");
+        }
+
+        bool outsidePlayWindow = false;
+        if(!isUserOutOfPlayTime(user.uid, &outsidePlayWindow)) return;
+
+        logInfo("[Monitor] Homebrew menu (album) used by %s while not allowed to play\n", user.nickname.c_str());
+        if(terminateAlbumApplet(albumPid)) {
+            NotificationsController::notifyGameSuspended();
+        }
+        helpers::activateParentalLock(outsidePlayWindow ? helpers::ParentalLockOutsidePlayWindow : 0, user.uid);
+    }
+
     /*! @brief Checks whether the running application must be stopped for its current user.
      *
      * Uses the same tamper-protected decision as the monitoring loop
@@ -136,7 +212,7 @@ namespace alefbet::pctrl::srv {
         // Until the user is selected, the current user is still the previous one
         if(!isUserContextSettled(pid)) return false;
 
-        const auto user = getCurrentUser();
+        const auto user = getEffectiveUser();  // rachosol rs4: also without a selected user
         if(!user.isValid()) return false;
 
         auto settings = loadSettings();
@@ -204,7 +280,7 @@ namespace alefbet::pctrl::srv {
             return;
         }
 
-        const AccountUid uid = getCurrentUser().uid;  // rachosol: user of the parental lock screen
+        const AccountUid uid = getEffectiveUser().uid;  // rachosol: user of the parental lock screen
 
         if(alreadyWarned) {
             logInfo("[Monitor] The blocked application was resumed, suspending it again\n");
@@ -312,6 +388,8 @@ namespace alefbet::pctrl::srv {
 
         if(isRunningApplicationBlocked(pid)) {
             stopApplication(pid);
+        } else if(pid == 0 && helpers::isEnabled() && !helpers::isTemporarilyPaused()) {
+            handleAlbumApplet(false);  // rachosol rs4: close the homebrew menu within seconds
         }
     }
 
@@ -425,7 +503,7 @@ namespace alefbet::pctrl::srv {
             
             if(pid != 0) {
                 const auto title_id = getRunningApplicationTitleId(pid);
-                user = getCurrentUser();
+                user = getEffectiveUser();  // rachosol rs4
 
                 if(!isUserContextSettled(pid)) {
                     // The current user is still the previous one: neither record nor evaluate this minute
@@ -483,6 +561,7 @@ namespace alefbet::pctrl::srv {
                 }
             } else {
                 logDebug("[Monitor] No title running\n");
+                handleAlbumApplet(true);  // rachosol rs4
 
                 if(currentTitle_ > 0) {
                     logDebug("[Monitor] The game has been closed\n");

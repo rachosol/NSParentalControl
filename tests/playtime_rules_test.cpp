@@ -461,3 +461,28 @@ TEST(eval_blocked_never_notifies) {
 int main() {
     return tf::runAll();
 }
+
+// ---------------------------------------------------------------------------
+// pickFallbackUser (rachosol rs4)
+// ---------------------------------------------------------------------------
+
+TEST(fallback_empty_list) {
+    CHECK_EQ(pickFallbackUser({}), -1);
+}
+
+TEST(fallback_single_user) {
+    CHECK_EQ(pickFallbackUser({{false, 30}}), 0);
+}
+
+TEST(fallback_prefers_blocked_user) {
+    CHECK_EQ(pickFallbackUser({{false, 0}, {true, 50}}), 1);
+}
+
+TEST(fallback_least_time_left) {
+    CHECK_EQ(pickFallbackUser({{false, 40}, {false, 10}, {false, 25}}), 1);
+}
+
+TEST(fallback_tie_keeps_first) {
+    CHECK_EQ(pickFallbackUser({{true, 0}, {true, 0}}), 0);
+    CHECK_EQ(pickFallbackUser({{false, 20}, {false, 20}}), 0);
+}

@@ -168,4 +168,23 @@ namespace alefbet::pctrl::core {
                                          bool showRemainingTime,
                                          bool titleBlocked = false);
 
+    /*! @brief rachosol: one console user considered for an application without user. */
+    struct FallbackCandidate {
+        bool blocked = false;           ///< The user's play time is over (limit or play window).
+        u16 remainingTimeInMinutes = 0; ///< Minutes left today for the user.
+    };
+
+    /*! @brief rachosol: chooses whose rules apply when no user is selected.
+      *
+      * Homebrew forwarders, a game launched with R held (homebrew menu) and the
+      * album applet run without any user. Their usage would otherwise be
+      * neither recorded nor limited. The most restrictive user is chosen: one
+      * whose play time is over first, otherwise the one with the least time
+      * left. Ties keep the order of the console's user list.
+      *
+      * @param candidates The console users, in the order of the user list.
+      * @return The index of the chosen user, or -1 when the list is empty.
+      */
+    int pickFallbackUser(const std::vector<FallbackCandidate>& candidates);
+
 }
