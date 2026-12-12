@@ -2,13 +2,14 @@
 
 ## Release 2.6.1-rs4b (rachosol fork)
 
+- Tested on 21.1.0 / Atmosphère 1.10.1 (emuMMC), 2026-12-12: homebrew menu opened with R shows the countdown and the lock screen; the album is covered by the lock screen without freezing; pausing with the admin PIN notifies Home Assistant.
 - **Fix:** rs4 closed the album applet with `pm:shell`; the HOME menu then aborted (qlaunch, `LibraryAppletThread`, 2144-0001) and the console froze. The applet is now covered by the lock screen instead and never terminated.
 
 ## Release 2.6.1-rs4 (rachosol fork)
 
 - **No user selected:** homebrew forwarders, a game launched with R held (homebrew menu by title takeover) and the first minutes after the console starts run without a user. Their time was neither counted nor limited, so the console could be used outside the play window. Now the rules of the most restrictive user of the console apply (the one whose play time is over, otherwise the one with the least time left; ties keep the user list order) and the time is counted for that user.
 - **Homebrew menu in the album:** the album applet (which Atmosphère replaces with the homebrew menu) is counted as play time when no game is running, and closed within seconds, with the lock screen, when the play time is over (replaced in rs4b: closing it crashes the HOME menu). The album and the homebrew menu cannot be told apart, so viewing screenshots is also limited.
-- Not tested on a console yet.
+- Tested on the console together with the rs4b fix (see 2.6.1-rs4b).
 
 ## Release 2.6.1-rs3 (rachosol fork)
 
@@ -67,11 +68,11 @@
 
 | Firmware | Atmosphère | State |
 |--|--|--|
-| 21.1.0 | 1.10.1 (emuMMC) | ✅ Working with 2.6.1-rs3 and the Ultrahand 2.6.4 menu of [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay): lock screen, admin PIN, sleep mode, extra time (+15/+30 from Home Assistant) and the Home Assistant bridge |
+| 21.1.0 | 1.10.1 (emuMMC) | ✅ Working with 2.6.1-rs4b and the Ultrahand 2.6.4 menu of [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay): lock screen, admin PIN, sleep mode, extra time (+15/+30 from Home Assistant) and the Home Assistant bridge |
 
 The other firmwares of the upstream table (20.3.0, 21.2.0 and 23.0.1) were
 not tested with this fork. Release:
-[v2.6.1-rs3](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3).
+[v2.6.1-rs4b](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs4b).
 
 ## Release 2.6.1-rs2 (rachosol fork)
 

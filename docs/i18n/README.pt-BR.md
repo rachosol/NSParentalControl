@@ -8,7 +8,7 @@
 
 [![Platform](https://img.shields.io/badge/Platform-Nintendo%20Switch-E60012?style=for-the-badge&logo=nintendoswitch&logoColor=white)](https://gbatemp.net/forums/nintendo-switch.283/?prefix_id=44)
 [![Atmosphère](https://img.shields.io/badge/Atmosph%C3%A8re-1.9.4%20%7C%201.10.1%20%7C%201.10.2%20%7C%201.12.1-555555?style=for-the-badge)](https://github.com/Atmosphere-NX/Atmosphere/releases)
-[![Firmware](https://img.shields.io/badge/Firmware-21.1.0%20%28tested%20with%20rs3%29-555555?style=for-the-badge)](#testado-com)
+[![Firmware](https://img.shields.io/badge/Firmware-21.1.0%20%28tested%20with%20rs4b%29-555555?style=for-the-badge)](#testado-com)
 [![Home Assistant MQTT](https://img.shields.io/badge/Home%20Assistant-MQTT-41BDF5?style=for-the-badge&logo=homeassistant&logoColor=white)](../home-assistant.md)
 [![License](https://img.shields.io/badge/License-GPLv3-189c11?style=for-the-badge)](#autor-e-licença)
 [![Latest Release](https://img.shields.io/github/v/release/rachosol/NSParentalControl?style=for-the-badge)](https://github.com/rachosol/NSParentalControl/releases/latest)
@@ -25,7 +25,7 @@ funcionar. Este repositório é um fork ativo do
 @TristanIsrael, construído sobre a ponte do Home Assistant proposta por
 @duducs9 no [PR #82](https://github.com/TristanIsrael/NSParentalControl/pull/82).
 A versão atual é
-**[2.6.1-rs3](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3)**
+**[2.6.1-rs4b](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs4b)**
 (mudanças no [Changelog](../../Changelog.md)). O controle parental continua
 funcionando **offline e localmente** no console; a ponte de rede é opcional e
 vem desativada.
@@ -97,6 +97,11 @@ Dois tipos de usuário: **jogadores** (cujo tempo de jogo é limitado) e o
   o motivo exibido acompanha as regras enquanto ela está na tela. Precisa do
   menu do Ultrahand de
   [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay).
+- **Sem usuário escolhido (2.6.1-rs4b):** forwarders de homebrew, um jogo
+  aberto com R (menu de homebrew) e os primeiros minutos após ligar não têm
+  usuário; valem as regras do usuário mais restritivo do console e o tempo é
+  contado para ele. O álbum (menu de homebrew em modo applet) conta como tempo
+  de jogo e fica coberto pela tela de bloqueio quando o tempo acaba.
 - **Tempo extra só dentro da janela de jogo (2.6.1-rs3):** fora dela o pedido
   é recusado.
 - **Tempo extra editável (2.6.1-rs3):** `number.pctrl_<uid>_bonus_today`
@@ -127,11 +132,11 @@ sem Home Assistant estão no [guia de notificações](../notifications.md)
 ### Download
 
 Baixe o pacote da
-[**release 2.6.1-rs3**](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3):
+[**release 2.6.1-rs4b**](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs4b):
 
 | Arquivo | Conteúdo |
 |--|--|
-| `NSParentalControl-2.6.1-rs3-HA.zip` | Sysmodule, overlay, `bridge.json.example` e `INSTALL.txt` |
+| `NSParentalControl-2.6.1-rs4b-HA.zip` | Sysmodule, overlay, `bridge.json.example` e `INSTALL.txt` |
 | `ovlmenu.ovl` | Menu opcional do Ultrahand 2.6.4 com o pedido de bloqueio, para a tela de bloqueio |
 | `SHA256SUMS.txt` | SHA-256 dos downloads |
 
@@ -161,7 +166,7 @@ As releases do projeto original continuam disponíveis no
 | boot2.flag | /atmosphere/contents/4200000000003103/flags | Arquivo obrigatório para o sysmodule iniciar com o console |
 | parental_control.ovl | /switch/.overlays | O overlay (precisa do Ultrahand Overlay) |
 | bridge.json.example | /config/parental_control | Modelo opcional da ponte do Home Assistant, desativado. Copie para `bridge.json` só para usar a ponte |
-| ovlmenu.ovl (opcional, anexado à [release](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3), compilado a partir de [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay)) | /switch/.overlays | Menu do Ultrahand 2.6.4 com o pedido de bloqueio, para a tela de bloqueio em tela cheia. Substitui o menu original |
+| ovlmenu.ovl (opcional, anexado à [release](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs4b), compilado a partir de [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay)) | /switch/.overlays | Menu do Ultrahand 2.6.4 com o pedido de bloqueio, para a tela de bloqueio em tela cheia. Substitui o menu original |
 
 > [!IMPORTANT]
 > - Instale o **sysmodule e o overlay do mesmo pacote**: os comandos IPC
@@ -278,7 +283,7 @@ o console ficar online. Os arquivos prontos para o Home Assistant estão em
 | Firmware | Atmosphere | Estado |
 |--|--|--|
 | 20.3.0 | 1.9.4 | ✅ Funciona |
-| 21.1.0 | 1.10.1 (emuMMC) | ✅ Funciona (verificado com este fork, 2.6.1-rs3, com o menu do Ultrahand 2.6.4 de [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay): tela de bloqueio, PIN de administrador, modo repouso, tempo extra e a ponte do Home Assistant) |
+| 21.1.0 | 1.10.1 (emuMMC) | ✅ Funciona (verificado com este fork, 2.6.1-rs4b, com o menu do Ultrahand 2.6.4 de [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay): tela de bloqueio, PIN de administrador, modo repouso, tempo extra e a ponte do Home Assistant) |
 | 21.2.0 | 1.10.2 | ✅ Funciona |
 | 21.2.0 | 1.12.1 | ✅ Funciona |
 | 23.0.1 | 1.12.1 | ✅ Funciona |
