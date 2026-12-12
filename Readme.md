@@ -38,14 +38,14 @@ integration is documented in [docs/home-assistant.md](docs/home-assistant.md).
 | Firmware | Atmosphere | State |
 |--|--|--|
 | 20.3.0 | 1.9.4 | ✅ Working |
-| 21.1.0 | 1.10.1 (emuMMC) | ✅ Working (verified with this fork, 2.6.1-rs1) |
+| 21.1.0 | 1.10.1 (emuMMC) | ✅ Working (verified with this fork, 2.6.1-rs3, with the Ultrahand 2.6.4 menu of [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay): lock screen, admin PIN, sleep mode, extra time and the Home Assistant bridge) |
 | 21.2.0 | 1.10.2 | ✅ Working |
 | 21.2.0 | 1.12.1 | ✅ Working |
 | 23.0.1 | 1.12.1 | ✅ Working |
 
 Linked with:
 - libnx 4.12.0-1 
-- libultrahand 2.5.4
+- libultrahand of the fork [rachosol/libultrahand](https://github.com/rachosol/libultrahand) (branch `rachosol/parental-lock`, Ultrahand 2.6.4 plus the lock request)
 
 ## Table of Contents
 
