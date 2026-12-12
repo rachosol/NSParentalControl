@@ -98,7 +98,6 @@ namespace alefbet::pctrl {
 
         bool terminateCurrentApplication(bool fromHomeMenu = true);
         u64 getAlbumAppletPid();                 // rachosol rs4
-        bool terminateAlbumApplet(u64 pid);      // rachosol rs4
 
         // rachosol: suspension of the running application (instead of closing it)
         /*! @brief Focus of an application, read from the play events of pdm. */

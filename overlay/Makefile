@@ -39,7 +39,7 @@ include $(DEVKITPRO)/libnx/switch_rules
 #---------------------------------------------------------------------------------
 
 APP_TITLE			:=		Parental Control
-APP_VERSION 	:= 		2.6.1-rs4
+APP_VERSION 	:= 		2.6.1-rs4b
 
 TARGET		:=	parental_control
 BUILD		:=	build

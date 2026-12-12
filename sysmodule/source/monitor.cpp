@@ -165,8 +165,10 @@ namespace alefbet::pctrl::srv {
     /*! @brief rachosol rs4: counts and limits the album applet (homebrew menu).
      *
      * Only when no application is running: an application in the background
-     * is handled by the regular rules. When the play time is over the applet
-     * is closed and the lock screen is shown.
+     * is handled by the regular rules. When the play time is over the lock
+     * screen covers the applet. The applet is never terminated: killing a
+     * library applet makes the HOME menu abort (qlaunch, LibraryAppletThread,
+     * 2144-0001), tested on 21.1.0 with rs4.
      *
      * @param record Whether to record one minute of usage (monitoring loop only).
      */
@@ -187,9 +189,8 @@ namespace alefbet::pctrl::srv {
         bool outsidePlayWindow = false;
         if(!isUserOutOfPlayTime(user.uid, &outsidePlayWindow)) return;
 
-        logInfo("[Monitor] Homebrew menu (album) used by %s while not allowed to play\n", user.nickname.c_str());
-        if(terminateAlbumApplet(albumPid)) {
-            NotificationsController::notifyGameSuspended();
+        if((helpers::getParentalLockState() & helpers::ParentalLockActive) == 0) {
+            logInfo("[Monitor] Homebrew menu (album) used by %s while not allowed to play: lock screen\n", user.nickname.c_str());
         }
         helpers::activateParentalLock(outsidePlayWindow ? helpers::ParentalLockOutsidePlayWindow : 0, user.uid);
     }
