@@ -37,6 +37,18 @@ private:
     
 };
 
+/*! @brief rachosol: overlay opened in lock mode ("--lock"), showing only the lock screen. */
+class LockOverlay : public tsl::Overlay {
+public:
+    void initServices() override {}
+    void exitServices() override {}
+
+    virtual void onShow() override {}
+    virtual void onHide() override {}
+
+    virtual std::unique_ptr<tsl::Gui> loadInitialGui() override;
+};
+
 //bool askPIN();
 //void configureLimits(UserSession &user, GameSession &game);
 

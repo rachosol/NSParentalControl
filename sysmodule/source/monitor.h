@@ -61,6 +61,9 @@ namespace alefbet::pctrl::srv {
             void enforceRulesForRunningApplication();
             bool isRunningApplicationBlocked(u64 pid, bool* titleBlocked = nullptr);
             void stopApplication(u64 pid);
+            bool isUserOutOfPlayTime(const AccountUid& uid, bool* outsidePlayWindow = nullptr);  // rachosol
+            void lockIfStopped(u64 pid, const AccountUid& uid);                                // rachosol
+            void refreshParentalLock();                                                         // rachosol
             bool isUserContextSettled(u64 pid);
 
         private:

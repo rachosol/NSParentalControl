@@ -1006,6 +1006,9 @@ namespace alefbet::pctrl::srv {
             case Ipc::Command::GetTemporaryPauseStatus: {
                 return getTemporaryPauseStatus(request);
             }
+            case Ipc::Command::GetParentalLockState: {
+                return getParentalLockState(request);
+            }
             default: {
                 logError("[Service] command %i not supported.\n", request->cmd());                
                 return Ipc::Result::BadInput;
@@ -1085,6 +1088,16 @@ namespace alefbet::pctrl::srv {
         return Ipc::Result::Ok;
     }
 
+    /*! @brief rachosol: state of the parental lock screen (see helpers::getParentalLockState). */
+    Ipc::Result Service::getParentalLockState(Ipc::Request* request) {
+        const u32 state = helpers::getParentalLockState();
+        if((state & helpers::ParentalLockActive) != 0) {
+            helpers::noteParentalLockShown();
+        }
+        request->appendReplyValue(state);
+        return Ipc::Result::Ok;
+    }
+
     /*! @brief rachosol: bit 0 paused, bit 1 pause available. */
     Ipc::Result Service::getTemporaryPauseStatus(Ipc::Request* request) {
         u32 status = 0;
@@ -1142,8 +1155,17 @@ namespace alefbet::pctrl::srv {
         }
 
         const auto pid = helpers::getRunningApplicationPid();
-        const auto user = helpers::getCurrentUser();
-        if(pid == 0 || !user.isValid() || helpers::isUserSelectionInProgress()) {
+        auto user = helpers::getCurrentUser();
+
+        // rachosol: from the lock screen, the request is for the user whose play
+        // time is over, even when the suspended game was closed meanwhile
+        AccountUid lockUid = {};
+        const bool fromLockScreen = helpers::getParentalLockUser(lockUid);
+        if(fromLockScreen) {
+            user = helpers::getUserFromAccountUid(lockUid);
+        }
+
+        if((!fromLockScreen && pid == 0) || !user.isValid() || (!fromLockScreen && helpers::isUserSelectionInProgress())) {
             logDebug("[Service] Extra time request refused: no user / app started\n");
             status.result = 2;
             request->appendReplyValue(status);

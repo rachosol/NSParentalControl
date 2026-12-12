@@ -19,6 +19,7 @@
 #include "main_overlay.h"
 #include <switch.h>
 #include "panel_main_menu.h"
+#include "lock_screen.h"
 #include "logger.h"
 
 using namespace alefbet::pctrl::logger;
@@ -35,6 +36,10 @@ std::unique_ptr<tsl::Gui> MainOverlay::loadInitialGui() {
     logDebug("loadInitialGui. __nx_vi_layer_id=%i\n", __nx_vi_layer_id);
     logDebug("aruid=%i\n", appletGetAppletResourceUserId());
     return initially<MainMenuPanel>(); 
+}
+
+std::unique_ptr<tsl::Gui> LockOverlay::loadInitialGui() {
+    return initially<LockScreenGui>();
 }
 
 /*void BlockerOverlay::onShow() { 

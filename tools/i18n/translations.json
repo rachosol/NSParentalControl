@@ -987,6 +987,71 @@
       "ja": "PINが正しくありません",
       "ko": "PIN이 올바르지 않음",
       "zh_hant": "PIN 不正確"
+    },
+    "You can't play anymore today.": {
+      "fr": "Tu ne peux plus jouer aujourd'hui.",
+      "zh_hans": "今天不能再玩了。",
+      "es": "Ya no puedes jugar más por hoy.",
+      "de": "Du kannst heute nicht mehr spielen.",
+      "it": "Oggi non puoi più giocare.",
+      "pt": "Já não podes jogar mais hoje.",
+      "nl": "Je kunt vandaag niet meer spelen.",
+      "ru": "Сегодня играть больше нельзя.",
+      "ja": "今日はもう遊べません。",
+      "ko": "오늘은 더 이상 플레이할 수 없어요.",
+      "zh_hant": "今天不能再玩了。"
+    },
+    "It's not time to play.": {
+      "fr": "Ce n'est pas l'heure de jouer.",
+      "zh_hans": "现在不是玩游戏的时间。",
+      "es": "No es hora de jugar.",
+      "de": "Jetzt ist keine Spielzeit.",
+      "it": "Non è l'ora di giocare.",
+      "pt": "Não é hora de jogar.",
+      "nl": "Het is geen speeltijd.",
+      "ru": "Сейчас не время играть.",
+      "ja": "今は遊ぶ時間ではありません。",
+      "ko": "지금은 플레이할 시간이 아니에요.",
+      "zh_hant": "現在不是玩遊戲的時間。"
+    },
+    "The game is suspended.": {
+      "fr": "Le jeu est suspendu.",
+      "zh_hans": "游戏已暂停。",
+      "es": "El juego está suspendido.",
+      "de": "Das Spiel ist angehalten.",
+      "it": "Il gioco è sospeso.",
+      "pt": "O jogo está suspenso.",
+      "nl": "Het spel is onderbroken.",
+      "ru": "Игра приостановлена.",
+      "ja": "ゲームは中断されています。",
+      "ko": "게임이 일시 중지되었어요.",
+      "zh_hant": "遊戲已暫停。"
+    },
+    "Disable parental control": {
+      "fr": "Désactiver le contrôle parental",
+      "zh_hans": "停用家长控制",
+      "es": "Desactivar el control parental",
+      "de": "Jugendschutz deaktivieren",
+      "it": "Disattiva il filtro famiglia",
+      "pt": "Desativar o controlo parental",
+      "nl": "Ouderlijk toezicht uitschakelen",
+      "ru": "Отключить родительский контроль",
+      "ja": "保護者による制限を解除",
+      "ko": "자녀 보호 기능 해제",
+      "zh_hant": "停用家長監護"
+    },
+    "Press POWER to put the console to sleep.": {
+      "fr": "Appuie sur POWER pour mettre la console en veille.",
+      "zh_hans": "按电源键让主机进入睡眠模式。",
+      "es": "Pulsa POWER para poner la consola en modo de espera.",
+      "de": "Drücke POWER, um die Konsole in den Standby-Modus zu versetzen.",
+      "it": "Premi POWER per mettere la console in modalità riposo.",
+      "pt": "Prime POWER para pôr a consola em modo de suspensão.",
+      "nl": "Druk op POWER om de console in de slaapstand te zetten.",
+      "ru": "Нажми POWER, чтобы перевести консоль в спящий режим.",
+      "ja": "POWERボタンを押すとスリープします。",
+      "ko": "POWER 버튼을 누르면 절전 모드가 돼요.",
+      "zh_hant": "按電源鍵讓主機進入睡眠模式。"
     }
   },
   "sysmodule": {

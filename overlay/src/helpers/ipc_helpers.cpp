@@ -490,6 +490,25 @@ namespace alefbet::pctrl::ipc {
         return true;
     }
 
+    /*! @brief rachosol: reads the state of the parental lock screen via IPC.
+     * @param state Set to the state (bit 0 lock active, bit 1 outside the play window).
+     * @return true if successful. */
+    bool getParentalLockState(u32& state) {
+        state = 0;
+        if(!isAvailable()) {
+            logError("[IPC] service not available\n");
+            return false;
+        }
+
+        auto& service = getAppContext().pctrl_service;
+        Result res = serviceDispatchOut(&service, (u32)Ipc::Command::GetParentalLockState, state);
+        if(R_FAILED(res)) {
+            logError("[IPC] An error occured while getting the parental lock state.\n");
+            return false;
+        }
+        return true;
+    }
+
     /*! @brief Requests extra play time for the current user via IPC.
      * @return The request status; result 0xFF when the IPC call failed. */
     Ipc::ExtraTimeRequestStatus requestExtraTime() {

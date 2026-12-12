@@ -44,7 +44,8 @@ namespace Ipc {
         RequestExtraTime,           /*! Requests more play time for the current user. Reply: ExtraTimeRequestStatus. */
         GetExtraTimeRequestStatus,  /*! Returns the pending extra time request. Reply: ExtraTimeRequestStatus. */
         SetTemporaryPause,          /*! rachosol: starts (1) or ends (0) the temporary pause. Argument: u8. Fails when unavailable. */
-        GetTemporaryPauseStatus     /*! rachosol: bit 0 paused, bit 1 pause available (sleep watcher running). Reply: u32. */
+        GetTemporaryPauseStatus,    /*! rachosol: bit 0 paused, bit 1 pause available (sleep watcher running). Reply: u32. */
+        GetParentalLockState        /*! rachosol: bit 0 lock screen active (play time over, game suspended), bit 1 outside the play window. Reply: u32. */
     };
 
 

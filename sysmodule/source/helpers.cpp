@@ -766,6 +766,96 @@ namespace alefbet::pctrl::helpers {
         return focus;
     }
 
+    namespace {
+        constexpr const char* ParentalLockRequestPath = "/config/parental_control/lock.request";
+        std::atomic<u32> g_parentalLockState{0};
+        std::mutex g_parentalLockMutex;
+        AccountUid g_parentalLockUser = {};
+        std::atomic<u64> g_parentalLockLastPollTick{0};
+        constexpr u64 ParentalLockPollTimeoutInNanos = 5'000'000'000ULL;
+
+        /*! @brief Creates (or deletes) the request file read by Ultrahand (rachosol fork).
+         *
+         * Whichever overlay is loaded opens the parental control overlay in lock
+         * mode when the file appears (libultrahand, rachosol/parental-lock).
+         */
+        void writeParentalLockRequest(bool create) {
+            FsFileSystem sd;
+            if(R_FAILED(fsOpenSdCardFileSystem(&sd))) {
+                logError("[Helpers] Could not open the SD card (lock request)\n");
+                return;
+            }
+
+            if(create) {
+                fsFsCreateDirectory(&sd, "/config/parental_control");
+                const ::Result rc = fsFsCreateFile(&sd, ParentalLockRequestPath, 0, 0);
+                if(R_FAILED(rc) && R_DESCRIPTION(rc) != 2) { // 2: already exists
+                    logError("[Helpers] Could not create the lock request (err %i:%i)\n", R_MODULE(rc), R_DESCRIPTION(rc));
+                }
+            } else {
+                fsFsDeleteFile(&sd, ParentalLockRequestPath);
+            }
+
+            fsFsClose(&sd);
+        }
+    }
+
+    /*! @brief Activates the parental lock screen (the play time is over and the game is suspended).
+     *
+     * @param reasons ParentalLockOutsidePlayWindow, or 0 for the daily limit.
+     * @param uid User whose play time is over (used to lift the lock when there is no game).
+     */
+    void activateParentalLock(u32 reasons, const AccountUid& uid) {
+        {
+            std::lock_guard<std::mutex> lock(g_parentalLockMutex);
+            g_parentalLockUser = uid;
+        }
+        const u32 previous = g_parentalLockState.exchange(ParentalLockActive | reasons);
+        writeParentalLockRequest(true);
+        if((previous & ParentalLockActive) == 0) {
+            g_parentalLockLastPollTick = 0;
+            logInfo("[Helpers] Parental lock screen requested\n");
+        }
+    }
+
+    /*! @brief Lifts the parental lock screen. */
+    void clearParentalLock(const char* reason) {
+        if((g_parentalLockState.exchange(0) & ParentalLockActive) != 0) {
+            logInfo("[Helpers] Parental lock screen lifted: %s\n", reason);
+        }
+        writeParentalLockRequest(false);
+    }
+
+    /*! @brief State of the parental lock screen (bit 0 active, bit 1 outside the play window). */
+    u32 getParentalLockState() {
+        return g_parentalLockState.load();
+    }
+
+    /*! @brief The overlay is showing the lock screen (it polls the state about every second). */
+    void noteParentalLockShown() {
+        g_parentalLockLastPollTick = armGetSystemTick();
+    }
+
+    /*! @brief Requests the lock screen again when the overlay stopped showing it.
+     *
+     * The request file is created again only when the overlay did not poll the
+     * state for 5 s: closing the lock screen another way brings it back.
+     */
+    void ensureParentalLockShown() {
+        if((g_parentalLockState.load() & ParentalLockActive) == 0) return;
+        const u64 last = g_parentalLockLastPollTick.load();
+        if(last != 0 && armTicksToNs(armGetSystemTick() - last) < ParentalLockPollTimeoutInNanos) return;
+        writeParentalLockRequest(true);
+    }
+
+    /*! @brief User of the active parental lock. */
+    bool getParentalLockUser(AccountUid& uid) {
+        if((g_parentalLockState.load() & ParentalLockActive) == 0) return false;
+        std::lock_guard<std::mutex> lock(g_parentalLockMutex);
+        uid = g_parentalLockUser;
+        return accountUidIsValid(&uid);
+    }
+
     /*! @brief Suspends the running application in the HOME menu, or closes it.
      *
      * The game is not closed: a virtual controller presses HOME, as a user

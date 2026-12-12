@@ -100,7 +100,12 @@ const StringMap& japanese() {
         {"Press A to retry, B to cancel", "A：再試行　B：キャンセル"},
         {"Please enter Admin PIN", "管理者PINを入力してください"},
         {"Admin PIN", "管理者PIN"},
-        {"PIN is incorrect", "PINが正しくありません"}
+        {"PIN is incorrect", "PINが正しくありません"},
+        {"You can't play anymore today.", "今日はもう遊べません。"},
+        {"It's not time to play.", "今は遊ぶ時間ではありません。"},
+        {"The game is suspended.", "ゲームは中断されています。"},
+        {"Disable parental control", "保護者による制限を解除"},
+        {"Press POWER to put the console to sleep.", "POWERボタンを押すとスリープします。"}
     };
 
     return table;

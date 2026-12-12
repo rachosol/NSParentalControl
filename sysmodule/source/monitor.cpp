@@ -203,11 +203,14 @@ namespace alefbet::pctrl::srv {
             return;
         }
 
+        const AccountUid uid = getCurrentUser().uid;  // rachosol: user of the parental lock screen
+
         if(alreadyWarned) {
             logInfo("[Monitor] The blocked application was resumed, suspending it again\n");
             if(helpers::stopCurrentApplication() == helpers::StopResult::Suspended) {
                 NotificationsController::notifyGameSuspended();
             }
+            lockIfStopped(pid, uid);
             return;
         }
 
@@ -220,10 +223,66 @@ namespace alefbet::pctrl::srv {
         service_->showScreenTimeout(pid, [this, pid]() {
             return isRunningApplicationBlocked(pid);
         });
+
+        lockIfStopped(pid, uid);  // rachosol
+    }
+
+    /*! @brief rachosol: whether the play time of a user is over (daily limit or play window).
+     *
+     * Blocked titles are not considered: a blocked game is suspended, but the
+     * console stays usable for the other games, without the lock screen.
+     */
+    bool Monitor::isUserOutOfPlayTime(const AccountUid& uid, bool* outsidePlayWindow) {
+        if(!accountUidIsValid(&uid)) return false;
+
+        const auto userId = accountUidToString(uid);
+        const auto eval = core::evaluatePlayRules(getEffectiveDailyLimit(userId),
+                                                  getUserUsageTimeForToday(uid),
+                                                  getAdjustedCurrentTime(),
+                                                  getGameStartTime(userId),
+                                                  getBedtime(userId),
+                                                  false,
+                                                  false);
+        if(outsidePlayWindow != nullptr) *outsidePlayWindow = eval.outsidePlayWindow;
+        return eval.shouldBlock;
+    }
+
+    /*! @brief rachosol: requests the lock screen when the game was stopped because the play time is over. */
+    void Monitor::lockIfStopped(u64 pid, const AccountUid& uid) {
+        const u64 runningPid = getRunningApplicationPid();
+        const bool stopped = runningPid != pid ||
+            helpers::getApplicationFocus(getRunningApplicationTitleId(pid)).state == helpers::FocusState::OutOfFocus;
+        if(!stopped) return;
+
+        bool outsidePlayWindow = false;
+        if(isUserOutOfPlayTime(uid, &outsidePlayWindow)) {
+            helpers::activateParentalLock(outsidePlayWindow ? helpers::ParentalLockOutsidePlayWindow : 0, uid);
+        }
+    }
+
+    /*! @brief rachosol: lifts the lock screen when the user may play again (extra time, new day, ...). */
+    void Monitor::refreshParentalLock() {
+        AccountUid uid = {};
+        if(!helpers::getParentalLockUser(uid)) {
+            if((helpers::getParentalLockState() & helpers::ParentalLockActive) != 0) {
+                helpers::clearParentalLock("no user");
+            }
+            return;
+        }
+
+        if(helpers::isTemporarilyPaused()) {
+            helpers::clearParentalLock("temporary pause");
+        } else if(!isUserOutOfPlayTime(uid)) {
+            helpers::clearParentalLock("play allowed again");
+        } else {
+            helpers::ensureParentalLockShown();
+        }
     }
 
     /*! @brief Stops the running application if its user is not allowed to play. */
     void Monitor::enforceRulesForRunningApplication() {
+        refreshParentalLock();  // rachosol
+
         const u64 pid = getRunningApplicationPid();
 
         // rachosol: nothing to enforce on a game suspended in the HOME menu
@@ -293,6 +352,7 @@ namespace alefbet::pctrl::srv {
                                    settings[SETTING_ENABLED].int_value != 0;
 
             if(!isEnabled) {
+                helpers::clearParentalLock("parental control disabled");
                 if(wasEnabled) {
                     logInfo("[Monitor] Parental Control is now disabled.\n");
                     wasEnabled = false;
@@ -314,6 +374,7 @@ namespace alefbet::pctrl::srv {
             // rachosol: temporary pause (in memory, ended by sleep, shutdown or a
             // command). Nothing is recorded nor enforced, as when disabled.
             if(helpers::isTemporarilyPaused()) {
+                helpers::clearParentalLock("temporary pause");
                 if(!wasPaused) {
                     logInfo("[Monitor] Temporary pause: usage not recorded\n");
                     wasPaused = true;

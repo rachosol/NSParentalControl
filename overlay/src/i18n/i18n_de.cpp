@@ -100,7 +100,12 @@ const StringMap& german() {
         {"Press A to retry, B to cancel", "A: erneut, B: abbrechen"},
         {"Please enter Admin PIN", "Admin-PIN eingeben"},
         {"Admin PIN", "Admin-PIN"},
-        {"PIN is incorrect", "Die PIN ist falsch"}
+        {"PIN is incorrect", "Die PIN ist falsch"},
+        {"You can't play anymore today.", "Du kannst heute nicht mehr spielen."},
+        {"It's not time to play.", "Jetzt ist keine Spielzeit."},
+        {"The game is suspended.", "Das Spiel ist angehalten."},
+        {"Disable parental control", "Jugendschutz deaktivieren"},
+        {"Press POWER to put the console to sleep.", "Drücke POWER, um die Konsole in den Standby-Modus zu versetzen."}
     };
 
     return table;

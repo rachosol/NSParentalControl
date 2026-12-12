@@ -100,7 +100,12 @@ const StringMap& korean() {
         {"Press A to retry, B to cancel", "A: 다시 시도, B: 취소"},
         {"Please enter Admin PIN", "관리자 PIN을 입력하세요"},
         {"Admin PIN", "관리자 PIN"},
-        {"PIN is incorrect", "PIN이 올바르지 않음"}
+        {"PIN is incorrect", "PIN이 올바르지 않음"},
+        {"You can't play anymore today.", "오늘은 더 이상 플레이할 수 없어요."},
+        {"It's not time to play.", "지금은 플레이할 시간이 아니에요."},
+        {"The game is suspended.", "게임이 일시 중지되었어요."},
+        {"Disable parental control", "자녀 보호 기능 해제"},
+        {"Press POWER to put the console to sleep.", "POWER 버튼을 누르면 절전 모드가 돼요."}
     };
 
     return table;

@@ -100,7 +100,12 @@ const StringMap& chineseSimplified() {
         {"Press A to retry, B to cancel", "按 A 重试，按 B 取消"},
         {"Please enter Admin PIN", "请输入管理员 PIN"},
         {"Admin PIN", "管理员 PIN"},
-        {"PIN is incorrect", "PIN 不正确"}
+        {"PIN is incorrect", "PIN 不正确"},
+        {"You can't play anymore today.", "今天不能再玩了。"},
+        {"It's not time to play.", "现在不是玩游戏的时间。"},
+        {"The game is suspended.", "游戏已暂停。"},
+        {"Disable parental control", "停用家长控制"},
+        {"Press POWER to put the console to sleep.", "按电源键让主机进入睡眠模式。"}
     };
 
     return table;

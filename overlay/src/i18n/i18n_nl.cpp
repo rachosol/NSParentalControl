@@ -100,7 +100,12 @@ const StringMap& dutch() {
         {"Press A to retry, B to cancel", "A om opnieuw te proberen, B om te annuleren"},
         {"Please enter Admin PIN", "Voer de beheerderspincode in"},
         {"Admin PIN", "Beheerderspincode"},
-        {"PIN is incorrect", "De pincode is onjuist"}
+        {"PIN is incorrect", "De pincode is onjuist"},
+        {"You can't play anymore today.", "Je kunt vandaag niet meer spelen."},
+        {"It's not time to play.", "Het is geen speeltijd."},
+        {"The game is suspended.", "Het spel is onderbroken."},
+        {"Disable parental control", "Ouderlijk toezicht uitschakelen"},
+        {"Press POWER to put the console to sleep.", "Druk op POWER om de console in de slaapstand te zetten."}
     };
 
     return table;

@@ -27,6 +27,7 @@
 #define TESLA_INIT_IMPL
 #include <tesla.hpp>
 #include "gui/main_overlay.h"
+#include "gui/lock_screen.h"
 #include "logger.h"
 #include "helpers/ipc_helpers.h"
 #include "AppContext.h"
@@ -36,6 +37,7 @@
 
 using namespace alefbet::pctrl::logger;
 using namespace alefbet::pctrl::i18n;
+namespace lock = alefbet::pctrl::lock;
 
 constexpr SmServiceName service_name = smEncodeName("pctrl");
 
@@ -83,14 +85,21 @@ int main(int argc, char** argv) {
     setInitialize();
     detectSystemLanguage();
     setExit();
-    logDebug("[Main] Interface language: %s\n", current() == Language::French ? "French" : "English");
+    logDebug("[Main] Interface language: %i\n", static_cast<int>(current()));
 
     // Get current log level
     bool debugEnabled = alefbet::pctrl::ipc::isDebugLogEnabled();
     getAppContext().is_debug = debugEnabled;
     setLogLevel(debugEnabled ? DEBUG : INFO);
 
-    tsl::loop<MainOverlay>(argc, argv);
+    // rachosol: full-screen lock screen requested by the sysmodule through Ultrahand
+    if(lock::isLockModeRequested(argc, argv) && getAppContext().is_enabled) {
+        logInfo("[Main] Lock mode\n");
+        lock::prepareLockMode();
+        tsl::loop<LockOverlay>(argc, argv);
+    } else {
+        tsl::loop<MainOverlay>(argc, argv);
+    }
 
     logDebug("[Main] Close session\n");
     if(getAppContext().is_enabled) {

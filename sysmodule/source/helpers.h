@@ -120,6 +120,17 @@ namespace alefbet::pctrl {
         };
 
         FocusInfo getApplicationFocus(u64 titleId);
+
+        // rachosol: parental lock screen, shown by the overlay ("--lock") while the
+        // play time is over and the game is suspended
+        constexpr u32 ParentalLockActive = 0x01;              ///< The lock screen must be shown
+        constexpr u32 ParentalLockOutsidePlayWindow = 0x02;   ///< Reason: outside the play window (otherwise the daily limit)
+        void activateParentalLock(u32 reasons, const AccountUid& uid);
+        void clearParentalLock(const char* reason);
+        u32 getParentalLockState();
+        bool getParentalLockUser(AccountUid& uid);
+        void noteParentalLockShown();
+        void ensureParentalLockShown();
         StopResult stopCurrentApplication();
 
         // Blacklist management

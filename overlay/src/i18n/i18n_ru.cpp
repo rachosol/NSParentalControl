@@ -100,7 +100,12 @@ const StringMap& russian() {
         {"Press A to retry, B to cancel", "A — повторить, B — отмена"},
         {"Please enter Admin PIN", "Введите PIN администратора"},
         {"Admin PIN", "PIN администратора"},
-        {"PIN is incorrect", "Неверный PIN"}
+        {"PIN is incorrect", "Неверный PIN"},
+        {"You can't play anymore today.", "Сегодня играть больше нельзя."},
+        {"It's not time to play.", "Сейчас не время играть."},
+        {"The game is suspended.", "Игра приостановлена."},
+        {"Disable parental control", "Отключить родительский контроль"},
+        {"Press POWER to put the console to sleep.", "Нажми POWER, чтобы перевести консоль в спящий режим."}
     };
 
     return table;
