@@ -274,6 +274,28 @@ periodicamente, ou usar `script.pctrl_grant_bonus`
 o console ficar online. Os arquivos prontos para o Home Assistant estão em
 [`ha/`](../../ha/).
 
+### Gravar limites sem encher a tela de avisos
+
+Cada limite que o console recebe mostra **"<usuário> settings updated
+remotely"** (a integração oficial da Nintendo faz o mesmo nos consoles dela).
+Dá para recalcular a cada minuto, mas só se deve **gravar** um limite quando
+importa:
+
+| Caso | Usuários | Quando |
+|--|--|--|
+| Não restam minutos ou fora da janela de jogo | todos | na hora |
+| Um adulto mudou o orçamento ou deu tempo extra | todos | na hora |
+| Usuário jogando (`sensor.pctrl_current_user`) | esse usuário | ao começar; depois no máximo a cada 5 min e só se diferir 2 min ou mais |
+| Usuário que não está jogando | — | nunca |
+
+Armadilhas encontradas na prática: a sincronização do console logo após a sua
+própria gravação não é atividade; `used` e `remaining` mudam em segundos
+diferentes, então o alvo oscila ±1 (60 → 61 → 60) sem uma tolerância de 2 min;
+um `time_pattern` mais um gatilho de estado executam a automação duas vezes por
+minuto; `sensor.pctrl_current_user` vira `none` a cada poucos minutos. Detalhes
+em *Writing limits without flooding the screen* de
+[docs/home-assistant.md](../home-assistant.md).
+
 ---
 
 ## Testado com

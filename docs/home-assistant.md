@@ -361,15 +361,64 @@ A typical setup:
    consoles.
 2. Compute `remaining = budget − total used` (`0` outside the shared playtime
    window).
-3. For **every** user of the console, write
-   `number.pctrl_<uid>_limit = used of that user + remaining − bonus of that user`.
+3. Compute the target limit of each user:
+   `used of that user + remaining − bonus of that user` (never below `0`).
    A limit of `0` blocks the user, so a shortage of time fails closed.
 4. Write the shared window to `time.pctrl_<uid>_start` and
    `time.pctrl_<uid>_bedtime`.
-5. Re-send the values periodically (every minute for the limits, every few
-   minutes for the window): commands sent while the console sleeps are lost.
+5. Write a limit **only when it matters** (see *Writing limits without flooding
+   the screen* below), not every minute.
 6. Treat an extra time request as an extension of the shared budget, and do not
    enforce anything from Home Assistant while `switch.pctrl_paused` is `on`.
+
+### Writing limits without flooding the screen
+
+Every limit the bridge receives shows **"<user> settings updated remotely"** on
+the console (see `Bridge::applyCommand`). The official Nintendo integration
+behaves the same way: each write shows "settings updated remotely" on the
+console and in the app. Recomputing every minute is fine; **writing** every
+minute is not.
+
+Write a limit only in these cases:
+
+| Case | Which users | When |
+|---|---|---|
+| No minutes left (`remaining = 0`, or outside the window) | all | immediately |
+| A parent changed the budget or granted extra time (last ~3 min) | all | immediately |
+| The user is playing (`sensor.pctrl_current_user`) | that user only | when the user starts, then at most every 5 min, and only if the target differs by **2 min or more** |
+| The user is not playing | — | never |
+
+For a console managed by the Nintendo integration, use the same rule with the
+console as the unit: write when the limit goes up, when nothing is left, after a
+manual change, or at most every 5 min while it is in use (it synced or its
+usage changed in the last ~10 min). Leave an idle console alone; it is
+adjusted as soon as it shows activity.
+
+Traps already found in practice:
+
+- **The sync caused by your own write is not activity.** After each write the
+  console connects to download it, so its "last sync" changes. If that counts
+  as use, every write triggers the next one. Ignore syncs in the ~3 minutes
+  after the automation last ran.
+- **±1 oscillation.** The sysmodule increments `used` on its own minute tick
+  and Home Assistant decrements `remaining` on another; for up to a minute
+  `used + remaining` is one higher. Writing every difference makes the limit
+  bounce (60 → 61 → 60) with two notifications per minute. Hence the 2-minute
+  tolerance for the active user; `remaining = 0` is still written at once.
+- **Do not write to users who are not playing.** Their target drops every
+  minute while the others play, and each change is a notification.
+- **Double triggers.** An automation triggered both by a `time_pattern` and by
+  a change of `remaining` runs twice a minute; the conditions above must hold
+  for either trigger.
+- **`sensor.pctrl_current_user` flips** between `none` and the user every few
+  minutes. Do not base writes on "just started" alone.
+- **No permissive defaults.** While templates reload, intermediate sensors are
+  `unavailable`; defaults such as `| int(60)` read as "full budget" and get
+  written. Use `availability:` and require `is_number` before writing.
+
+Check it with a real session: in the recorder, `number.pctrl_<uid>_limit` must
+change once when the user starts and then rarely, and the console must not show
+repeated notifications.
 
 Points to keep in mind:
 

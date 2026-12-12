@@ -271,6 +271,26 @@ periodically, or use `script.pctrl_grant_bonus`
 ([`ha/grant-bonus-script.yaml`](ha/grant-bonus-script.yaml)), which waits for
 the console to be online. Ready-made Home Assistant files are in [`ha/`](ha/).
 
+### Writing limits without flooding the screen
+
+Every limit the console receives shows **"<user> settings updated remotely"**
+(the official Nintendo integration does the same on its consoles). Recompute
+every minute if you like, but **write** a limit only when it matters:
+
+| Case | Users | When |
+|--|--|--|
+| No minutes left, or outside the window | all | immediately |
+| A parent changed the budget or granted extra time | all | immediately |
+| User playing (`sensor.pctrl_current_user`) | that user | on start, then at most every 5 min and only if it differs by 2 min or more |
+| User not playing | — | never |
+
+Traps found in practice: the console's sync right after your own write is not
+activity; `used` and `remaining` tick at different seconds, so the target
+bounces ±1 (60 → 61 → 60) unless you allow 2 min of tolerance; a `time_pattern`
+plus a state trigger runs twice a minute; `sensor.pctrl_current_user` flips to
+`none` every few minutes. Details in *Writing limits without flooding the
+screen* of [docs/home-assistant.md](docs/home-assistant.md).
+
 ---
 
 ## Tested With

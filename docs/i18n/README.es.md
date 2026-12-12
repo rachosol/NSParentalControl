@@ -278,6 +278,28 @@ valores objetivo periódicamente, o usar `script.pctrl_grant_bonus`
 a que la consola esté en línea. Los archivos listos para Home Assistant están en
 [`ha/`](../../ha/).
 
+### Escribir límites sin llenar la pantalla de avisos
+
+Cada límite que recibe la consola muestra **"<usuario> settings updated
+remotely"** (la integración oficial de Nintendo hace lo mismo en sus consolas).
+Se puede recalcular cada minuto, pero solo hay que **escribir** un límite cuando
+importa:
+
+| Caso | Usuarios | Cuándo |
+|--|--|--|
+| No quedan minutos o se está fuera de la franja | todos | al momento |
+| Un adulto cambió el presupuesto o dio tiempo extra | todos | al momento |
+| Usuario jugando (`sensor.pctrl_current_user`) | ese usuario | al empezar; luego como mucho cada 5 min y solo si difiere en 2 min o más |
+| Usuario que no juega | — | nunca |
+
+Trampas encontradas en la práctica: la sincronización de la consola justo
+después de tu propia escritura no es actividad; `used` y `remaining` cambian en
+segundos distintos, así que el objetivo oscila ±1 (60 → 61 → 60) si no se
+admite una tolerancia de 2 min; un `time_pattern` más un disparador de estado
+ejecutan la automatización dos veces por minuto; `sensor.pctrl_current_user`
+pasa a `none` cada pocos minutos. Detalles en *Writing limits without flooding
+the screen* de [docs/home-assistant.md](../home-assistant.md).
+
 ---
 
 ## Probado con
