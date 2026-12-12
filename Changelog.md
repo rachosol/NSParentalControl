@@ -1,5 +1,10 @@
 # Changelog
 
+## Docs release 2.6.1-rs4b-docs (rachosol fork)
+
+- Same binaries as 2.6.1-rs4b (identical hashes); documentation only.
+- **Home Assistant shared play time:** every limit the bridge receives shows "<user> settings updated remotely" on the console, so the guide no longer recommends writing every user's limit every minute. New section *Writing limits without flooding the screen* in the README (en/es/pt-BR) and in `docs/home-assistant.md`: when to write (no time left, a manual change, the playing user at most every 5 min with a 2-minute tolerance, never idle users) and the traps found in practice.
+
 ## Release 2.6.1-rs4b (rachosol fork)
 
 - Tested on 21.1.0 / Atmosphère 1.10.1 (emuMMC), 2026-12-12: homebrew menu opened with R shows the countdown and the lock screen; the album is covered by the lock screen without freezing; pausing with the admin PIN notifies Home Assistant.
