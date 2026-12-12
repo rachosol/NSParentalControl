@@ -48,10 +48,20 @@
 - Extra time requests from the lock screen are for the locked user, even when
   the suspended game was closed meanwhile.
 - New IPC command `GetParentalLockState` (40).
-- The overlay uses the libultrahand of the fork (f407bac, the version of
-  Ultrahand 2.6.4, plus the lock request). The lock screen draws a 768x432
+- The overlay uses the libultrahand of the fork (ca294e0: f407bac, the version
+  of Ultrahand 2.6.4, plus the lock request). The lock screen draws a 768x432
   framebuffer scaled to the whole screen: same memory as the usual overlay
   (the overlay heap is 4 MB on HOS 21).
+
+### Tested with
+
+| Firmware | Atmosphère | State |
+|--|--|--|
+| 21.1.0 | 1.10.1 (emuMMC) | ✅ Working with 2.6.1-rs3 and the Ultrahand 2.6.4 menu of [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay): lock screen, admin PIN, sleep mode, extra time (+15/+30 from Home Assistant) and the Home Assistant bridge |
+
+The other firmwares of the upstream table (20.3.0, 21.2.0 and 23.0.1) were
+not tested with this fork. Release:
+[v2.6.1-rs3](https://github.com/rachosol/NSParentalControl/releases/tag/v2.6.1-rs3).
 
 ## Release 2.6.1-rs2 (rachosol fork)
 
