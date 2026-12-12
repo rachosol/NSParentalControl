@@ -706,6 +706,7 @@ namespace alefbet::pctrl::helpers {
 
         /*! @brief Maximum wait for the suspension to appear in the play events. */
         constexpr u64 SuspensionConfirmationMaxWaitInMillis = 10'000;
+        constexpr int SuspensionMaxAttempts = 3;
     }
 
     /*! @brief Reads the focus of an application from the play events of pdm.
@@ -848,6 +849,18 @@ namespace alefbet::pctrl::helpers {
         writeParentalLockRequest(true);
     }
 
+    /*! @brief Waits until the overlay shows the lock screen (it polls the state).
+     * @return true if it is shown within the timeout. */
+    bool waitForParentalLockShown(u64 timeoutInNanos) {
+        for(u64 waited = 0 ; ; waited += 250'000'000ULL) {
+            const u64 last = g_parentalLockLastPollTick.load();
+            if((g_parentalLockState.load() & ParentalLockActive) == 0) return false;
+            if(last != 0 && armTicksToNs(armGetSystemTick() - last) < ParentalLockPollTimeoutInNanos) return true;
+            if(waited >= timeoutInNanos) return false;
+            svcSleepThread(250'000'000ULL);
+        }
+    }
+
     /*! @brief User of the active parental lock. */
     bool getParentalLockUser(AccountUid& uid) {
         if((g_parentalLockState.load() & ParentalLockActive) == 0) return false;
@@ -856,59 +869,65 @@ namespace alefbet::pctrl::helpers {
         return accountUidIsValid(&uid);
     }
 
-    /*! @brief Suspends the running application in the HOME menu, or closes it.
+    /*! @brief Suspends the running application in the HOME menu, without closing it.
      *
-     * The game is not closed: a virtual controller presses HOME, as a user
-     * would do it, and the game stays suspended where it was (no progress is
-     * lost). HOME is pressed only when the play events show the application in
-     * focus, because pressing HOME in the HOME menu resumes the suspended game.
+     * A virtual controller presses HOME, as a user would do it, and the game
+     * stays suspended where it was (no progress is lost). HOME is pressed only
+     * when the play events show the application in focus, because pressing HOME
+     * in the HOME menu resumes the suspended game. Up to three presses, each one
+     * confirmed in the play events within 10 seconds.
      *
-     * Fail-closed: when the focus is unknown, or when the suspension does not
-     * appear in the play events within 10 seconds, the application is closed
-     * as before (without the HOME menu, which may already be displayed).
+     * The application is never closed here: when the focus is unknown or the
+     * suspension cannot be confirmed, NotConfirmed is returned and the caller
+     * covers the game with the lock screen (closing it only as a last resort).
      *
-     * @return The action taken.
+     * @return The result.
      */
     StopResult stopCurrentApplication() {
         const u64 pid = getRunningApplicationPid();
         if(pid == 0) return StopResult::Failed;
 
         const u64 titleId = getRunningApplicationTitleId(pid);
-        const FocusInfo before = getApplicationFocus(titleId);
 
-        if(before.state == FocusState::OutOfFocus) {
-            logInfo("[Helpers] The application is already suspended\n");
-            return StopResult::Suspended;
-        }
+        for(int attempt = 1 ; attempt <= SuspensionMaxAttempts ; attempt++) {
+            const FocusInfo before = getApplicationFocus(titleId);
 
-        if(before.state == FocusState::InFocus) {
-            logInfo("[Helpers] Suspending the application in the HOME menu\n");
+            if(before.state == FocusState::OutOfFocus) {
+                logInfo("[Helpers] The application is suspended\n");
+                return StopResult::Suspended;
+            }
+            if(before.state != FocusState::InFocus) {
+                logError("[Helpers] Focus unknown: HOME is not pressed, the application is not closed\n");
+                return StopResult::NotConfirmed;
+            }
+
+            logInfo("[Helpers] Suspending the application in the HOME menu (attempt %i)\n", attempt);
             const bool pressed = withVirtualController([](HiddbgHdlsHandle handle, HiddbgHdlsState& state) {
                 pressButton(handle, state, HiddbgNpadButton_Home);
                 return true;
             });
-
-            if(pressed) {
-                for(u64 waited = 0 ; waited <= SuspensionConfirmationMaxWaitInMillis ; waited += 500) {
-                    const FocusInfo after = getApplicationFocus(titleId);
-                    if(after.state == FocusState::OutOfFocus && after.entryIndex != before.entryIndex) {
-                        logInfo("[Helpers] Application suspended (play event %i)\n", after.entryIndex);
-                        return StopResult::Suspended;
-                    }
-                    if(getRunningApplicationPid() != pid) {
-                        logInfo("[Helpers] The application exited meanwhile\n");
-                        return StopResult::Terminated;
-                    }
-                    svcSleepThread(500'000'000); // 500 ms
-                }
+            if(!pressed) {
+                logError("[Helpers] HOME could not be pressed\n");
+                continue;
             }
 
-            logError("[Helpers] The suspension could not be confirmed, closing the application\n");
-            return terminateCurrentApplication(false) ? StopResult::Terminated : StopResult::Failed;
+            for(u64 waited = 0 ; waited <= SuspensionConfirmationMaxWaitInMillis ; waited += 500) {
+                const FocusInfo after = getApplicationFocus(titleId);
+                if(after.state == FocusState::OutOfFocus && after.entryIndex != before.entryIndex) {
+                    logInfo("[Helpers] Application suspended (play event %i)\n", after.entryIndex);
+                    return StopResult::Suspended;
+                }
+                if(getRunningApplicationPid() != pid) {
+                    logInfo("[Helpers] The application exited meanwhile\n");
+                    return StopResult::Terminated;
+                }
+                svcSleepThread(500'000'000); // 500 ms
+            }
+            logError("[Helpers] The suspension was not confirmed (attempt %i)\n", attempt);
         }
 
-        logInfo("[Helpers] Focus unknown, closing the application\n");
-        return terminateCurrentApplication(true) ? StopResult::Terminated : StopResult::Failed;
+        logError("[Helpers] The suspension could not be confirmed, the application is not closed\n");
+        return StopResult::NotConfirmed;
     }
 
     /*! @brief Terminates the currently running application title.

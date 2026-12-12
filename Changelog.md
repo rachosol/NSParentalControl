@@ -20,6 +20,15 @@
   else works and the lock screen is not shown. Overlays built with another
   libultrahand (sys-clk, sys-patch...) do not react to the request while they
   are open: hide them in Ultrahand.
+- **The game is no longer closed when the suspension is not confirmed**
+  (replaces the fail-closed of rs2). HOME is pressed up to three times, each
+  press confirmed in the play events within 10 seconds; when the focus is
+  unknown, HOME is not pressed. If the game is still not suspended, it keeps
+  running **behind the lock screen**, which takes every input, and the
+  suspension is tried again every few seconds. It is closed only as a last
+  resort: when the lock screen does not appear within 10 seconds (original
+  Ultrahand menu, another overlay open) or for a blocked title (no lock
+  screen).
 - If the lock screen stops reading the state for 5 seconds while the lock is
   active, the request is created again.
 - Extra time requests from the lock screen are for the locked user, even when

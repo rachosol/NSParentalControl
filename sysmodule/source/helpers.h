@@ -115,7 +115,8 @@ namespace alefbet::pctrl {
         /*! @brief Result of stopCurrentApplication. */
         enum class StopResult {
             Suspended,    ///< The application is suspended in the HOME menu
-            Terminated,   ///< The application was closed (fallback)
+            Terminated,   ///< The application exited meanwhile
+            NotConfirmed, ///< The suspension could not be confirmed: the application still runs (not closed)
             Failed        ///< Nothing could be done
         };
 
@@ -131,6 +132,7 @@ namespace alefbet::pctrl {
         bool getParentalLockUser(AccountUid& uid);
         void noteParentalLockShown();
         void ensureParentalLockShown();
+        bool waitForParentalLockShown(u64 timeoutInNanos);
         StopResult stopCurrentApplication();
 
         // Blacklist management

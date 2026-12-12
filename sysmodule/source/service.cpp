@@ -74,8 +74,9 @@ namespace alefbet::pctrl::srv {
 
     namespace actions {        
 
-        /*! @brief Stops the running application: suspends it in the HOME menu (rachosol),
-         *  or closes it when the suspension cannot be confirmed. */
+        /*! @brief Stops the running application: suspends it in the HOME menu (rachosol).
+         *  When the suspension cannot be confirmed, the monitor covers the game
+         *  with the lock screen and closes it only as a last resort. */
         void stop_current_application(void) {
             if(helpers::stopCurrentApplication() == helpers::StopResult::Suspended) {
                 NotificationsController::notifyGameSuspended();

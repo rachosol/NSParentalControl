@@ -40,6 +40,7 @@ constexpr u64 BlockConfirmationDelayInNanos = 10'000'000'000ULL; // Delay before
 constexpr u64 UserSelectionPollDelayInNanos = 1'000'000'000ULL;  // Verification delay while the user is being selected
 constexpr u64 UserSelectionMaxWaitInNanos = 120'000'000'000ULL;  // Maximum wait for the end of the user selection
 constexpr u64 UserSelectionGracePeriodInNanos = 30'000'000'000ULL; // Maximum wait for a game to ask for the user after its launch
+constexpr u64 ParentalLockShowMaxWaitInNanos = 10'000'000'000ULL; // rachosol: time for Ultrahand to open the lock screen
 constexpr u64 EnforcementDelayInNanos = 5'000'000'000ULL; // Delay between two verifications of the rules while waiting
 
 namespace {
@@ -247,17 +248,32 @@ namespace alefbet::pctrl::srv {
         return eval.shouldBlock;
     }
 
-    /*! @brief rachosol: requests the lock screen when the game was stopped because the play time is over. */
+    /*! @brief rachosol: lock screen after a stop, and last resort when the game is not suspended.
+     *
+     * When the play time is over, the lock screen is requested. If the game
+     * could not be suspended (still in focus or focus unknown) and is still
+     * blocked, it is kept running behind the lock screen; it is closed only
+     * when the lock screen does not appear within 10 seconds (original
+     * Ultrahand menu, another overlay open) or for a blocked title.
+     */
     void Monitor::lockIfStopped(u64 pid, const AccountUid& uid) {
-        const u64 runningPid = getRunningApplicationPid();
-        const bool stopped = runningPid != pid ||
-            helpers::getApplicationFocus(getRunningApplicationTitleId(pid)).state == helpers::FocusState::OutOfFocus;
-        if(!stopped) return;
-
         bool outsidePlayWindow = false;
-        if(isUserOutOfPlayTime(uid, &outsidePlayWindow)) {
+        const bool outOfPlayTime = isUserOutOfPlayTime(uid, &outsidePlayWindow);
+        if(outOfPlayTime) {
             helpers::activateParentalLock(outsidePlayWindow ? helpers::ParentalLockOutsidePlayWindow : 0, uid);
         }
+
+        if(getRunningApplicationPid() != pid) return;
+        if(helpers::getApplicationFocus(getRunningApplicationTitleId(pid)).state == helpers::FocusState::OutOfFocus) return;
+        if(!isRunningApplicationBlocked(pid)) return;   // allowed again meanwhile (extra time...)
+
+        if(outOfPlayTime && helpers::waitForParentalLockShown(ParentalLockShowMaxWaitInNanos)) {
+            logInfo("[Monitor] The game is not suspended but covered by the lock screen: it is not closed\n");
+            return;
+        }
+
+        logError("[Monitor] Last resort: the game is not suspended nor covered by the lock screen, closing it\n");
+        helpers::terminateCurrentApplication(false);
     }
 
     /*! @brief rachosol: lifts the lock screen when the user may play again (extra time, new day, ...). */
