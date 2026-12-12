@@ -39,20 +39,21 @@ play rules, storage, i18n) are in [`AGENTS.md`](../AGENTS.md).
    the short SHA-256 values, the **Tested with** table and the libultrahand
    reference ([rachosol/libultrahand](https://github.com/rachosol/libultrahand),
    branch and Ultrahand version).
-   Write them in **all three languages**: English first, then `## Español`
-   and `## Português (Brasil)` with the full text (not a summary), separated
-   by `---`, like the README. Documentation-only releases follow the same rule.
+   Write them in **all ten languages**: English first, then `## Español`, `## Português`, `## Français`, `## Deutsch`, `## Italiano`, `## 简体中文`, `## 日本語`, `## 한국어` and `## Русский`,
+   with the full text (not a summary), separated by `---`, like the README. Documentation-only releases follow the same rule.
 8. **Verify:** download the published assets and check them with
    `sha256sum -c SHA256SUMS.txt`; the hashes must match the CI artifact.
 
 ## Updating the README
 
-- **Languages:** `Readme.md` (English) is the source. `docs/i18n/README.es.md`
-  (Spanish) and `docs/i18n/README.pt-BR.md` (Brazilian Portuguese) are full
-  translations with the same structure, order and tables, updated **in the same
-  commit** as the English file. Code identifiers, file paths, config keys, MQTT
-  topics and entity IDs are never translated; anchor links must match the
-  translated headings.
+- **Languages:** `Readme.md` (English) is the source. Ten languages, like
+  [HyperShield](https://github.com/rachosol/HyperShield): English, Spanish (`es`), Portuguese (`pt`), French (`fr`), German (`de`), Italian (`it`), Simplified Chinese (`zh-CN`), Japanese (`ja`), Korean (`ko`) and Russian (`ru`).
+  `docs/i18n/README.<code>.md` are full translations, not summaries, with the
+  same sections, tables and code blocks; update all ten in the same commit.
+  The language switcher lists them in that order in every README, with the
+  current one in `<strong>`.
+- **Icon:** every README (English and all translations) starts with the
+  project icon (`sysmodule/misc/pctrl_logo.png`) centred above the title.
 - **Adding a language:** create `docs/i18n/README.<lang>.md` and add it to the
   language switcher of `Readme.md` and of every existing translation.
 - **Badges** (in this order): Platform, Atmosphère, Firmware, Home Assistant
