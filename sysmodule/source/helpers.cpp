@@ -1595,6 +1595,40 @@ namespace alefbet::pctrl::helpers {
         logInfo("[Helpers] %u bonus minute(s) granted to %s (total %u)\n", minutes, userId.c_str(), totalAfter);
     }
 
+    /*! @brief Sets the extra minutes of a user for the current day (rachosol).
+     *
+     * Unlike addBonusTimeForUser it can lower the bonus, so Home Assistant can
+     * take back shared extra time that was granted from another console.
+     */
+    void setBonusTimeForUser(const std::string& userId, u16 minutes) {
+        const auto currentDate = today();
+        const u16 value = static_cast<u16>(std::min<u32>(minutes, 1440));
+
+        updateSettings([&userId, value, &currentDate](Settings& settings) {
+            std::map<std::string, u16> values;
+            const bool sameDay = settings.contains(SETTING_BONUS_TIME_DATE) &&
+                                 settings[SETTING_BONUS_TIME_DATE].string_value == currentDate;
+            if(sameDay && settings.contains(SETTING_BONUS_TIME_USERS)) {
+                values = core::deserializeUserValues(settings[SETTING_BONUS_TIME_USERS].string_value);
+            }
+            values[userId] = value;
+
+            settings[SETTING_BONUS_TIME_DATE] = Setting {
+                .key = SETTING_BONUS_TIME_DATE,
+                .type = STRING,
+                .string_value = currentDate
+            };
+            settings[SETTING_BONUS_TIME_USERS] = Setting {
+                .key = SETTING_BONUS_TIME_USERS,
+                .type = STRING,
+                .string_value = core::serializeUserValues(values)
+            };
+            return true;
+        });
+
+        logInfo("[Helpers] Bonus of %s set to %u minute(s)\n", userId.c_str(), value);
+    }
+
     /*! @brief Retrieves the daily limit including the bonus granted for today.
      *
      * @param userId The user ID string.

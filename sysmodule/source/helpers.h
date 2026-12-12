@@ -165,6 +165,7 @@ namespace alefbet::pctrl {
         // Bonus time management (extra minutes granted for the current day)
         u16 getBonusTimeForUser(const std::string& userId);
         void addBonusTimeForUser(const std::string& userId, u16 minutes);
+        void setBonusTimeForUser(const std::string& userId, u16 minutes);
         u16 getEffectiveDailyLimit(const std::string& userId);
 
         // Bed time management

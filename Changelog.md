@@ -37,6 +37,9 @@
   `RequestSleep` (41). The sysmodule simulates a short press on POWER with the
   sleep button auto pilot of `hid:dbg` (a non-applet process cannot use the
   applet sleep commands). If it fails, the screen asks to press POWER.
+- New `number.pctrl_<uid>_bonus_today` entity (topic `bonus_set`): Home
+  Assistant can set today's extra minutes to an exact value, so extra time
+  taken back (shared with another console) is also removed from this one.
 - The reason shown by the lock screen (time over or outside the playtime
   window) follows the rules while it is shown: when the window is moved, the
   extra time request appears without a new lock.

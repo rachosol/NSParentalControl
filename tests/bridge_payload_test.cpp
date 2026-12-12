@@ -467,6 +467,7 @@ TEST(decode_topic_all_kinds) {
     CHECK_TRUE(decodeTopic("pctrl/cmd/1234:5678/bedtime", makeConfig()).kind == CommandKind::Bedtime);
     CHECK_TRUE(decodeTopic("pctrl/cmd/1234:5678/start", makeConfig()).kind == CommandKind::GameStart);
     CHECK_TRUE(decodeTopic("pctrl/cmd/1234:5678/bonus", makeConfig()).kind == CommandKind::Bonus);
+    CHECK_TRUE(decodeTopic("pctrl/cmd/1234:5678/bonus_set", makeConfig()).kind == CommandKind::BonusSet);
     CHECK_TRUE(decodeTopic("pctrl/cmd/enabled", makeConfig()).kind == CommandKind::Enabled);
     CHECK_TRUE(decodeTopic("pctrl/cmd/paused", makeConfig()).kind == CommandKind::Paused);
 }
@@ -594,6 +595,34 @@ TEST(decode_payload_bonus_defaults_to_fifteen_minutes) {
     auto command = decodeTopic("pctrl/cmd/1234:5678/bonus", makeConfig());
     CHECK_TRUE(decodePayload(command, "{\"token\":\"secret-token-1234\"}", makeConfig()));
     CHECK_EQ(command.value, 15);
+}
+
+TEST(decode_payload_bonus_set_accepts_zero_and_rejects_out_of_range) {
+    auto command = decodeTopic("pctrl/cmd/1234:5678/bonus_set", makeConfig());
+    CHECK_TRUE(decodePayload(command, "{\"token\":\"secret-token-1234\",\"value\":0}", makeConfig()));
+    CHECK_EQ(command.value, 0);
+
+    auto missing = decodeTopic("pctrl/cmd/1234:5678/bonus_set", makeConfig());
+    CHECK_TRUE(!decodePayload(missing, "{\"token\":\"secret-token-1234\"}", makeConfig()));
+
+    auto tooLarge = decodeTopic("pctrl/cmd/1234:5678/bonus_set", makeConfig());
+    CHECK_TRUE(!decodePayload(tooLarge, "{\"token\":\"secret-token-1234\",\"value\":1441}", makeConfig()));
+}
+
+TEST(discovery_payload_exposes_the_writable_bonus) {
+    const auto payload = buildDiscovery(makeSnapshot(), makeConfig());
+    json::Value root;
+    CHECK_TRUE(json::parse(payload, root));
+    const json::Value* components = root.get("cmps");
+    CHECK_TRUE(components != nullptr);
+    if(components == nullptr) return;
+    const json::Value* bonus = components->get("u_1234_5678_bonus_today");
+    CHECK_TRUE(bonus != nullptr);
+    if(bonus == nullptr) return;
+    CHECK_EQ(bonus->getString("p"), std::string("number"));
+    CHECK_EQ(bonus->getString("cmd_t"), std::string("pctrl/cmd/1234:5678/bonus_set"));
+    CHECK_EQ(bonus->getInt("min"), 0);
+    CHECK_EQ(bonus->getString("default_entity_id"), std::string("number.pctrl_1234_5678_bonus_today"));
 }
 
 TEST(decode_payload_bonus_rejects_an_absurd_value) {

@@ -457,6 +457,26 @@ namespace alefbet::pctrl::bridge::payload {
                       .key("icon").value("mdi:timer-lock-outline")
                   .endObject();
 
+            // rachosol: today's bonus (writable). The buttons below only add;
+            // this lets Home Assistant lower it when shared extra time is taken back.
+            const std::string bonusTodayId = entityId(user, "bonus_today");
+            addComponent(components, bonusTodayId, "number");
+            writer.key(bonusTodayId).beginObject()
+                      .key("p").value("number")
+                      .key("name").value(displayName + " bonus today")
+                      .key("uniq_id").value("pctrl_" + bonusTodayId)
+                      .key("default_entity_id").value("number.pctrl_" + sanitizeId(user.uid) + "_bonus_today")
+                      .key("cmd_t").value(commandTopic(base, user.uid, "bonus_set"))
+                      .key("cmd_tpl").value(std::string("{\"token\":\"") + config.token + "\",\"value\":{{ value | int }}}")
+                      .key("stat_t").value(userStateTopic + "/bonus")
+                      .key("min").value(0)
+                      .key("max").value(kMinutesPerDay)
+                      .key("step").value(1)
+                      .key("mode").value("box")
+                      .key("unit_of_meas").value("min")
+                      .key("icon").value("mdi:timer-edit-outline")
+                  .endObject();
+
             // Bed time (writable). 00:00 means "not set", as everywhere else.
             const std::string bedtimeId = entityId(user, "bedtime");
             addComponent(components, bedtimeId, "time");
@@ -671,6 +691,8 @@ namespace alefbet::pctrl::bridge::payload {
             command.kind = CommandKind::GameStart;
         } else if(field == "bonus") {
             command.kind = CommandKind::Bonus;
+        } else if(field == "bonus_set") {
+            command.kind = CommandKind::BonusSet;
         } else {
             command.uid.clear();
         }
@@ -774,6 +796,20 @@ namespace alefbet::pctrl::bridge::payload {
             case CommandKind::Bonus: {
                 long long minutes = 0;
                 const IntegerParse parsed = parseInteger(*value, 1, 240, minutes);
+                if(parsed == IntegerParse::Invalid) {
+                    command.error = "invalid value";
+                    return false;
+                }
+                if(parsed == IntegerParse::OutOfRange) {
+                    command.error = "bonus out of range";
+                    return false;
+                }
+                command.value = static_cast<std::int32_t>(minutes);
+                break;
+            }
+            case CommandKind::BonusSet: {
+                long long minutes = 0;
+                const IntegerParse parsed = parseInteger(*value, 0, kMinutesPerDay, minutes);
                 if(parsed == IntegerParse::Invalid) {
                     command.error = "invalid value";
                     return false;

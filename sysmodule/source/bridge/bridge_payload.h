@@ -37,7 +37,8 @@ namespace alefbet::pctrl::bridge::payload {
         Bonus,       ///< Grants extra minutes to a user for today.
         Enabled,     ///< Enables or disables the parental control.
         Paused,      ///< rachosol: starts (1) or ends (0) the temporary pause.
-        DismissExtraTime ///< Dismisses the pending extra time request (global, no user).
+        DismissExtraTime, ///< Dismisses the pending extra time request (global, no user).
+        BonusSet     ///< rachosol: sets today's extra minutes of a user (can lower them).
     };
 
     /*! @brief A command decoded from an MQTT message. */

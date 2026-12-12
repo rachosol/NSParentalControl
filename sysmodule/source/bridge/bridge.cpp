@@ -413,6 +413,12 @@ namespace alefbet::pctrl::bridge {
                     trf("Extra play time granted: %s", formatDuration(command.value)));
                 break;
             }
+            case payload::CommandKind::BonusSet: {
+                const u16 previous = helpers::getBonusTimeForUser(command.uid);
+                helpers::setBonusTimeForUser(command.uid, static_cast<u16>(command.value));
+                logInfo("[Bridge] Bonus of %s set remotely: %u -> %i\n", nickname.c_str(), previous, command.value);
+                break;
+            }
             case payload::CommandKind::DismissExtraTime: {
                 extra_time::clearAll();
                 logInfo("[Bridge] Extra time request dismissed remotely\n");

@@ -157,6 +157,7 @@ read-only sensors.
 | `number.pctrl_<uid>_limit` | number (slider) | Daily limit, 0–1440 min, step 5 |
 | `time.pctrl_<uid>_bedtime` | time | Bed time (`00:00:00` = not set) |
 | `time.pctrl_<uid>_start` | time | Earliest play time (`00:00:00` = not set) |
+| `number.pctrl_<uid>_bonus_today` | number (min) | rachosol: sets today's extra minutes (can lower them, 0–1440) |
 | `button.pctrl_<uid>_bonus_add` | button | Grants 15 extra minutes for today |
 | `button.pctrl_<uid>_bonus_add_30` | button | Grants 30 extra minutes for today |
 | `button.pctrl_<uid>_bonus_add_60` | button | Grants 60 extra minutes for today |
@@ -188,6 +189,7 @@ Topics, with the default `base_topic`:
 | `pctrl/cmd/<uid>/limit` | Home Assistant → console | `{"token":"...","value":120}` |
 | `pctrl/cmd/<uid>/bedtime` | Home Assistant → console | `{"token":"...","value":"21:30:00"}` |
 | `pctrl/cmd/<uid>/start` | Home Assistant → console | `{"token":"...","value":"07:00:00"}` |
+| `pctrl/cmd/<uid>/bonus_set` | Home Assistant → console | `{"token":"...","value":0}` (0–1440, rachosol) |
 | `pctrl/cmd/<uid>/bonus` | Home Assistant → console | `{"token":"...","value":15}` (15, 30 or 60) |
 | `pctrl/cmd/enabled` | Home Assistant → console | `{"token":"...","value":1}` |
 | `pctrl/cmd/paused` | Home Assistant → console | `{"token":"...","value":0}` (1 starts, 0 ends the temporary pause) |
