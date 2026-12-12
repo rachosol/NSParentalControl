@@ -105,7 +105,9 @@ const StringMap& korean() {
         {"It's not time to play.", "지금은 플레이할 시간이 아니에요."},
         {"The game is suspended.", "게임이 일시 중지되었어요."},
         {"Disable parental control", "자녀 보호 기능 해제"},
-        {"Press POWER to put the console to sleep.", "POWER 버튼을 누르면 절전 모드가 돼요."}
+        {"Press POWER to put the console to sleep.", "POWER 버튼을 누르면 절전 모드가 돼요."},
+        {"Sleep mode", "절전 모드"},
+        {"Only during the playtime window", "플레이 가능 시간에만"}
     };
 
     return table;

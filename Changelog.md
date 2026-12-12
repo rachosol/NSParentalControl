@@ -8,7 +8,7 @@
   playtime window is over, a **full-screen lock screen** is shown: "You can't
   play anymore today." (or "It's not time to play."), "Request extra time",
   "Disable parental control" (admin PIN, temporary pause until sleep) and a
-  hint to press POWER for sleep mode. It cannot be closed with B, HOME or the
+  "Sleep mode". It cannot be closed with B, HOME or the
   overlay combo. It closes by itself when the user may play again (extra time,
   new day, temporary pause, parental control disabled) or when the sysmodule
   cannot be reached. A blocked title (not the time) does not show it.
@@ -29,6 +29,14 @@
   resort: when the lock screen does not appear within 10 seconds (original
   Ultrahand menu, another overlay open) or for a blocked title (no lock
   screen).
+- **Extra time only inside the playtime window**: a request outside of it is
+  refused (new reply 7 "Only during the playtime window") and the lock screen
+  does not offer it there. The time granted in Home Assistant is shared by
+  both consoles and both firmwares of the Switch 1.
+- **Sleep mode button** (experimental) on the lock screen: new IPC command
+  `RequestSleep` (41). The sysmodule simulates a short press on POWER with the
+  sleep button auto pilot of `hid:dbg` (a non-applet process cannot use the
+  applet sleep commands). If it fails, the screen asks to press POWER.
 - If the lock screen stops reading the state for 5 seconds while the lock is
   active, the request is created again.
 - Extra time requests from the lock screen are for the locked user, even when

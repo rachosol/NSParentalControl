@@ -56,21 +56,25 @@ public:
 
 private:
     enum class Mode { Menu, Pin };
-    enum Action { ActionExtraTime = 0, ActionDisable = 1, ActionCount = 2 };
+    enum class Action { ExtraTime, Sleep, Disable };
+    std::vector<Action> actions() const;
+    std::string* statusFor(Action action);
 
     void draw(tsl::gfx::Renderer* renderer, s32 x, s32 y, s32 w, s32 h);
     void drawMenu(tsl::gfx::Renderer* renderer, s32 w);
     void drawPin(tsl::gfx::Renderer* renderer, s32 w);
     void refreshState();
     void requestExtraTime();
+    void requestSleep();
     void closeLockScreen();
 
     Mode mode_ = Mode::Menu;
-    int selected_ = ActionExtraTime;
+    int selected_ = 0;
     u32 lockState_ = 0x01;
     u32 framesUntilRefresh_ = 0;
     std::string extraTimeStatus_;
     std::string disableStatus_;
+    std::string sleepStatus_;
     std::vector<u64> pin_;
     bool pinError_ = false;
     bool closing_ = false;

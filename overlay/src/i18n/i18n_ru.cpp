@@ -105,7 +105,9 @@ const StringMap& russian() {
         {"It's not time to play.", "Сейчас не время играть."},
         {"The game is suspended.", "Игра приостановлена."},
         {"Disable parental control", "Отключить родительский контроль"},
-        {"Press POWER to put the console to sleep.", "Нажми POWER, чтобы перевести консоль в спящий режим."}
+        {"Press POWER to put the console to sleep.", "Нажми POWER, чтобы перевести консоль в спящий режим."},
+        {"Sleep mode", "Режим сна"},
+        {"Only during the playtime window", "Только в разрешённое для игры время"}
     };
 
     return table;

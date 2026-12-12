@@ -1052,6 +1052,32 @@
       "ja": "POWERボタンを押すとスリープします。",
       "ko": "POWER 버튼을 누르면 절전 모드가 돼요.",
       "zh_hant": "按電源鍵讓主機進入睡眠模式。"
+    },
+    "Sleep mode": {
+      "fr": "Mode veille",
+      "zh_hans": "睡眠模式",
+      "es": "Modo de espera",
+      "de": "Standby-Modus",
+      "it": "Modalità riposo",
+      "pt": "Modo de suspensão",
+      "nl": "Slaapstand",
+      "ru": "Режим сна",
+      "ja": "スリープ",
+      "ko": "절전 모드",
+      "zh_hant": "睡眠模式"
+    },
+    "Only during the playtime window": {
+      "fr": "Seulement pendant les heures de jeu",
+      "zh_hans": "仅限允许游戏的时间段",
+      "es": "Solo dentro del horario de juego",
+      "de": "Nur während der Spielzeit",
+      "it": "Solo durante l'orario di gioco",
+      "pt": "Só dentro do horário de jogo",
+      "nl": "Alleen binnen de speeltijd",
+      "ru": "Только в разрешённое для игры время",
+      "ja": "遊べる時間帯のみ",
+      "ko": "플레이 가능 시간에만",
+      "zh_hant": "僅限允許遊戲的時段"
     }
   },
   "sysmodule": {

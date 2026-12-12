@@ -45,7 +45,8 @@ namespace Ipc {
         GetExtraTimeRequestStatus,  /*! Returns the pending extra time request. Reply: ExtraTimeRequestStatus. */
         SetTemporaryPause,          /*! rachosol: starts (1) or ends (0) the temporary pause. Argument: u8. Fails when unavailable. */
         GetTemporaryPauseStatus,    /*! rachosol: bit 0 paused, bit 1 pause available (sleep watcher running). Reply: u32. */
-        GetParentalLockState        /*! rachosol: bit 0 lock screen active (play time over, game suspended), bit 1 outside the play window. Reply: u32. */
+        GetParentalLockState,       /*! rachosol: bit 0 lock screen active (play time over, game suspended), bit 1 outside the play window. Reply: u32. */
+        RequestSleep                /*! rachosol: puts the console in sleep mode (lock screen), like a short press on POWER. Fails if not possible. */
     };
 
 
@@ -56,7 +57,8 @@ namespace Ipc {
      */
     struct ExtraTimeRequestStatus {
         std::uint8_t result;          ///< 0 Ok, 1 already pending, 2 no user/game, 3 bridge unavailable,
-                                      ///< 4 remote settings blocked, 5 parental control disabled, 6 internal error/clock.
+                                      ///< 4 remote settings blocked, 5 parental control disabled, 6 internal error/clock,
+                                      ///< 7 outside the playtime window (rachosol).
         std::uint8_t pending;         ///< 1 when a request is pending.
         std::uint16_t pendingMinutes; ///< Minutes since the request (0 when none).
     } __attribute__((packed));
@@ -105,6 +107,7 @@ namespace Ipc {
             case Command::SetTemporaryPause: return "SetTemporaryPause";
             case Command::GetTemporaryPauseStatus: return "GetTemporaryPauseStatus";
             case Command::GetParentalLockState: return "GetParentalLockState";
+            case Command::RequestSleep: return "RequestSleep";
             default: return "Unknown";
         }
     };

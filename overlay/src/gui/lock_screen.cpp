@@ -42,9 +42,9 @@ namespace {
     const tsl::Color ErrorColor(0xF, 0x4, 0x4, 0xF);
 
     constexpr s32 ButtonWidth = 440;
-    constexpr s32 ButtonHeight = 40;
-    constexpr s32 FirstButtonY = 268;
-    constexpr s32 ButtonSpacing = 58;
+    constexpr s32 ButtonHeight = 36;
+    constexpr s32 FirstButtonY = 236;
+    constexpr s32 ButtonSpacing = 56;
 
     void drawCentered(tsl::gfx::Renderer* renderer, const std::string& text, s32 w, s32 y, u32 size, const tsl::Color& color) {
         const auto [textWidth, textHeight] = renderer->getTextDimensions(text, false, size);
@@ -102,11 +102,11 @@ void LockScreenGui::draw(tsl::gfx::Renderer* renderer, s32 x, s32 y, s32 w, s32 
     w = tsl::cfg::FramebufferWidth;
 
     renderer->fillScreen(Background);
-    drawClock(renderer, w / 2, 92, 46);
+    drawClock(renderer, w / 2, 70, 40);
 
     const bool outsideWindow = (lockState_ & LockOutsidePlayWindow) != 0;
-    drawCentered(renderer, outsideWindow ? tr("It's not time to play.") : tr("You can't play anymore today."), w, 186, 28, TextMain);
-    drawCentered(renderer, tr("The game is suspended."), w, 222, 18, TextDim);
+    drawCentered(renderer, outsideWindow ? tr("It's not time to play.") : tr("You can't play anymore today."), w, 158, 28, TextMain);
+    drawCentered(renderer, tr("The game is suspended."), w, 192, 18, TextDim);
 
     if(mode_ == Mode::Pin) {
         drawPin(renderer, w);
@@ -114,24 +114,46 @@ void LockScreenGui::draw(tsl::gfx::Renderer* renderer, s32 x, s32 y, s32 w, s32 
         drawMenu(renderer, w);
     }
 
-    drawCentered(renderer, tr("Press POWER to put the console to sleep."), w, 414, 15, TextDim);
+}
+
+/*! @brief Actions of the lock screen. Extra time is play time inside the playtime
+ *  window (owner's decision, 2026-12-11): it is not offered outside of it. */
+std::vector<LockScreenGui::Action> LockScreenGui::actions() const {
+    std::vector<Action> list;
+    if((lockState_ & LockOutsidePlayWindow) == 0) {
+        list.push_back(Action::ExtraTime);
+    }
+    list.push_back(Action::Sleep);
+    list.push_back(Action::Disable);
+    return list;
+}
+
+std::string* LockScreenGui::statusFor(Action action) {
+    switch(action) {
+        case Action::ExtraTime: return &extraTimeStatus_;
+        case Action::Sleep: return &sleepStatus_;
+        default: return &disableStatus_;
+    }
 }
 
 void LockScreenGui::drawMenu(tsl::gfx::Renderer* renderer, s32 w) {
-    const std::string labels[ActionCount] = { tr("Request extra time"), tr("Disable parental control") };
-    const std::string* statuses[ActionCount] = { &extraTimeStatus_, &disableStatus_ };
+    const auto list = actions();
+    if(selected_ >= static_cast<int>(list.size())) selected_ = 0;
 
     const s32 left = (w - ButtonWidth) / 2;
-    for(int i = 0 ; i < ActionCount ; i++) {
-        const s32 top = FirstButtonY + i * ButtonSpacing;
-        const bool selected = (i == selected_);
-        if(selected) {
+    for(size_t i = 0 ; i < list.size() ; i++) {
+        const s32 top = FirstButtonY + static_cast<s32>(i) * ButtonSpacing;
+        if(static_cast<int>(i) == selected_) {
             renderer->drawRoundedRect(left - 3, top - 3, ButtonWidth + 6, ButtonHeight + 6, 12, ButtonSelected);
         }
         renderer->drawRoundedRect(left, top, ButtonWidth, ButtonHeight, 10, ButtonFill);
-        drawCentered(renderer, labels[i], w, top + 27, 19, TextMain);
-        if(!statuses[i]->empty()) {
-            drawCentered(renderer, *statuses[i], w, top + ButtonHeight + 15, 14, Accent);
+        const char* label = list[i] == Action::ExtraTime ? tr("Request extra time")
+                          : list[i] == Action::Sleep ? tr("Sleep mode")
+                          : tr("Disable parental control");
+        drawCentered(renderer, label, w, top + 25, 19, TextMain);
+        const std::string* status = statusFor(list[i]);
+        if(!status->empty()) {
+            drawCentered(renderer, *status, w, top + ButtonHeight + 14, 13, Accent);
         }
     }
 }
@@ -198,7 +220,17 @@ void LockScreenGui::requestExtraTime() {
         case 3: extraTimeStatus_ = tr("Home Assistant is not available"); break;
         case 4: extraTimeStatus_ = tr("Remote settings are blocked"); break;
         case 5: extraTimeStatus_ = tr("Parental control is disabled"); break;
+        case 7: extraTimeStatus_ = tr("Only during the playtime window"); break;
         default: extraTimeStatus_ = tr("Unavailable"); break;
+    }
+}
+
+/*! @brief Sleep mode: the sysmodule simulates a short press on POWER. */
+void LockScreenGui::requestSleep() {
+    if(ipc::requestSleep()) {
+        sleepStatus_.clear();
+    } else {
+        sleepStatus_ = tr("Press POWER to put the console to sleep.");
     }
 }
 
@@ -215,13 +247,18 @@ bool LockScreenGui::handleInput(u64 keysDown, u64 keysHeld, const HidTouchState 
     if(closing_ || keysDown == 0) return true;   // all input is captured
 
     if(mode_ == Mode::Menu) {
+        const auto list = actions();
+        const int count = static_cast<int>(list.size());
+        if(selected_ >= count) selected_ = 0;
         if(keysDown & (HidNpadButton_Up | HidNpadButton_StickLUp)) {
-            selected_ = (selected_ + ActionCount - 1) % ActionCount;
+            selected_ = (selected_ + count - 1) % count;
         } else if(keysDown & (HidNpadButton_Down | HidNpadButton_StickLDown)) {
-            selected_ = (selected_ + 1) % ActionCount;
+            selected_ = (selected_ + 1) % count;
         } else if(keysDown & HidNpadButton_A) {
-            if(selected_ == ActionExtraTime) {
+            if(list[selected_] == Action::ExtraTime) {
                 requestExtraTime();
+            } else if(list[selected_] == Action::Sleep) {
+                requestSleep();
             } else {
                 mode_ = Mode::Pin;
                 pin_.clear();

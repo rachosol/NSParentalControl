@@ -51,6 +51,9 @@ namespace alefbet::pctrl::srv {
                 return getAdjustedTime(currentTime, lastTime_, lastSteadySeconds_, timeJumpOffset_);
             }
 
+            // rachosol: whether the play time of a user is over (also called by the IPC service thread)
+            bool isUserOutOfPlayTime(const AccountUid& uid, bool* outsidePlayWindow = nullptr);
+
             void resetTimeJumpState() {
                 std::lock_guard<std::mutex> lock(timeMutex_);
                 resetAdjustedTimeState(lastTime_, lastSteadySeconds_, timeJumpOffset_);
@@ -61,7 +64,6 @@ namespace alefbet::pctrl::srv {
             void enforceRulesForRunningApplication();
             bool isRunningApplicationBlocked(u64 pid, bool* titleBlocked = nullptr);
             void stopApplication(u64 pid);
-            bool isUserOutOfPlayTime(const AccountUid& uid, bool* outsidePlayWindow = nullptr);  // rachosol
             void lockIfStopped(u64 pid, const AccountUid& uid);                                // rachosol
             void refreshParentalLock();                                                         // rachosol
             bool isUserContextSettled(u64 pid);

@@ -134,6 +134,7 @@ namespace alefbet::pctrl {
         void ensureParentalLockShown();
         bool waitForParentalLockShown(u64 timeoutInNanos);
         StopResult stopCurrentApplication();
+        bool requestSleep();
 
         // Blacklist management
         bool isCurrentTitleBlacklisted();

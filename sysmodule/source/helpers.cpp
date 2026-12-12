@@ -849,6 +849,41 @@ namespace alefbet::pctrl::helpers {
         writeParentalLockRequest(true);
     }
 
+    /*! @brief rachosol: puts the console in sleep mode, like a short press on POWER.
+     *
+     * The sleep button state of hid is overridden (hiddbg auto pilot): pressed,
+     * then released, then the override is removed. A non-applet process cannot
+     * use the applet sleep commands (appletStartSleepSequence, appletRequestToSleep).
+     *
+     * @return true if the button press could be simulated (the sleep itself is not confirmed).
+     */
+    bool requestSleep() {
+        Result rc = hiddbgInitialize();
+        if(R_FAILED(rc)) {
+            logError("[Helpers] hiddbg unavailable for the sleep button (err %i:%i)\n", R_MODULE(rc), R_DESCRIPTION(rc));
+            return false;
+        }
+
+        HiddbgSleepButtonAutoPilotState state = {};
+        state.buttons = 1;
+        rc = hiddbgSetSleepButtonAutoPilotState(&state);
+        if(R_SUCCEEDED(rc)) {
+            svcSleepThread(150'000'000ULL);
+            state.buttons = 0;
+            rc = hiddbgSetSleepButtonAutoPilotState(&state);
+            svcSleepThread(150'000'000ULL);
+        }
+        hiddbgUnsetSleepButtonAutoPilotState();
+        hiddbgExit();
+
+        if(R_FAILED(rc)) {
+            logError("[Helpers] The sleep button could not be pressed (err %i:%i)\n", R_MODULE(rc), R_DESCRIPTION(rc));
+            return false;
+        }
+        logInfo("[Helpers] Sleep button pressed\n");
+        return true;
+    }
+
     /*! @brief Waits until the overlay shows the lock screen (it polls the state).
      * @return true if it is shown within the timeout. */
     bool waitForParentalLockShown(u64 timeoutInNanos) {

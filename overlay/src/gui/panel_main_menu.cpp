@@ -247,6 +247,9 @@ void MainMenuPanel::rebuildUI() {
                         case 5:
                             entryRequestExtraTime->setValue(tr("Parental control is disabled"));
                             break;
+                        case 7:
+                            entryRequestExtraTime->setValue(tr("Only during the playtime window"));
+                            break;
                         default:
                             entryRequestExtraTime->setValue(tr("Unavailable"));
                             break;

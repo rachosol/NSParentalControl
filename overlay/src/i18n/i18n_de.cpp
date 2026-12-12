@@ -105,7 +105,9 @@ const StringMap& german() {
         {"It's not time to play.", "Jetzt ist keine Spielzeit."},
         {"The game is suspended.", "Das Spiel ist angehalten."},
         {"Disable parental control", "Jugendschutz deaktivieren"},
-        {"Press POWER to put the console to sleep.", "Drücke POWER, um die Konsole in den Standby-Modus zu versetzen."}
+        {"Press POWER to put the console to sleep.", "Drücke POWER, um die Konsole in den Standby-Modus zu versetzen."},
+        {"Sleep mode", "Standby-Modus"},
+        {"Only during the playtime window", "Nur während der Spielzeit"}
     };
 
     return table;

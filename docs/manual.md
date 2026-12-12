@@ -10,10 +10,13 @@ Since version 2.3.2, the game is closed from the HOME menu, as a user would do i
 
 Since 2.6.1-rs2 (rachosol fork), the game is **suspended** instead of closed: after the countdown, only HOME is pressed and the game stays suspended in the HOME menu, where it was, without losing any progress. The notification "Time's up - the game is suspended" is shown. If the game is resumed while the user is still not allowed to play, it is suspended again within a few seconds, without a new countdown. A suspended game does not count as play time. The focus of the game is read from the system play events (`pdm`). Since 2.6.1-rs3, HOME is pressed up to three times; when the suspension still cannot be confirmed (or the focus cannot be read), the game is not closed but covered by the lock screen, and it is closed only as a last resort, when the lock screen cannot be shown (in 2.6.1-rs2 it was closed).
 
-Since 2.6.1-rs3, a **full-screen lock screen** follows the suspension when the daily limit or the playtime window is over (not for a blocked title). It shows "You can't play anymore today." (or "It's not time to play."), and two actions, selected with ↑/↓ and A:
+Since 2.6.1-rs3, a **full-screen lock screen** follows the suspension when the daily limit or the playtime window is over (not for a blocked title). It shows "You can't play anymore today." (or "It's not time to play."), and its actions, selected with ↑/↓ and A:
 
 - `Request extra time`: sends the request to Home Assistant, like the main menu.
+- `Sleep mode`: puts the console to sleep, like a short press on POWER (experimental; if it does not work, press POWER).
 - `Disable parental control`: asks for the admin PIN, then pauses the parental control until the console goes to sleep (the temporary pause).
+
+Extra time can only be requested inside the playtime window: outside of it, the button is not shown and the main menu answers "Only during the playtime window".
 
 B, HOME and the overlay combo do not close it; POWER puts the console to sleep as usual. It closes by itself when the user may play again. It needs the Ultrahand menu of [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay): do not use "Update Ultrahand", which installs the original menu again (the lock screen is then not shown; everything else keeps working).
 

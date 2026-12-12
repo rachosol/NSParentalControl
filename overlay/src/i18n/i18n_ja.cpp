@@ -105,7 +105,9 @@ const StringMap& japanese() {
         {"It's not time to play.", "今は遊ぶ時間ではありません。"},
         {"The game is suspended.", "ゲームは中断されています。"},
         {"Disable parental control", "保護者による制限を解除"},
-        {"Press POWER to put the console to sleep.", "POWERボタンを押すとスリープします。"}
+        {"Press POWER to put the console to sleep.", "POWERボタンを押すとスリープします。"},
+        {"Sleep mode", "スリープ"},
+        {"Only during the playtime window", "遊べる時間帯のみ"}
     };
 
     return table;

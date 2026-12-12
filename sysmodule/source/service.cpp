@@ -1010,6 +1010,9 @@ namespace alefbet::pctrl::srv {
             case Ipc::Command::GetParentalLockState: {
                 return getParentalLockState(request);
             }
+            case Ipc::Command::RequestSleep: {
+                return requestSleep(request);
+            }
             default: {
                 logError("[Service] command %i not supported.\n", request->cmd());                
                 return Ipc::Result::BadInput;
@@ -1099,6 +1102,12 @@ namespace alefbet::pctrl::srv {
         return Ipc::Result::Ok;
     }
 
+    /*! @brief rachosol: puts the console in sleep mode (button of the lock screen). */
+    Ipc::Result Service::requestSleep(Ipc::Request* request) {
+        (void)request;
+        return helpers::requestSleep() ? Ipc::Result::Ok : Ipc::Result::Error;
+    }
+
     /*! @brief rachosol: bit 0 paused, bit 1 pause available. */
     Ipc::Result Service::getTemporaryPauseStatus(Ipc::Request* request) {
         u32 status = 0;
@@ -1169,6 +1178,19 @@ namespace alefbet::pctrl::srv {
         if((!fromLockScreen && pid == 0) || !user.isValid() || (!fromLockScreen && helpers::isUserSelectionInProgress())) {
             logDebug("[Service] Extra time request refused: no user / app started\n");
             status.result = 2;
+            request->appendReplyValue(status);
+            return Ipc::Result::Ok;
+        }
+
+        // rachosol: extra time is play time inside the playtime window (owner's
+        // decision, 2026-12-11): no request outside of it
+        bool outsidePlayWindow = false;
+        if(monitor_ != nullptr) {
+            monitor_->isUserOutOfPlayTime(user.uid, &outsidePlayWindow);
+        }
+        if(outsidePlayWindow) {
+            logDebug("[Service] Extra time request refused: outside the playtime window\n");
+            status.result = 7;
             request->appendReplyValue(status);
             return Ipc::Result::Ok;
         }

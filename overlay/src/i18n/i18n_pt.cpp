@@ -105,7 +105,9 @@ const StringMap& portuguese() {
         {"It's not time to play.", "Não é hora de jogar."},
         {"The game is suspended.", "O jogo está suspenso."},
         {"Disable parental control", "Desativar o controlo parental"},
-        {"Press POWER to put the console to sleep.", "Prime POWER para pôr a consola em modo de suspensão."}
+        {"Press POWER to put the console to sleep.", "Prime POWER para pôr a consola em modo de suspensão."},
+        {"Sleep mode", "Modo de suspensão"},
+        {"Only during the playtime window", "Só dentro do horário de jogo"}
     };
 
     return table;

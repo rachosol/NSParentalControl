@@ -105,7 +105,9 @@ const StringMap& dutch() {
         {"It's not time to play.", "Het is geen speeltijd."},
         {"The game is suspended.", "Het spel is onderbroken."},
         {"Disable parental control", "Ouderlijk toezicht uitschakelen"},
-        {"Press POWER to put the console to sleep.", "Druk op POWER om de console in de slaapstand te zetten."}
+        {"Press POWER to put the console to sleep.", "Druk op POWER om de console in de slaapstand te zetten."},
+        {"Sleep mode", "Slaapstand"},
+        {"Only during the playtime window", "Alleen binnen de speeltijd"}
     };
 
     return table;

@@ -105,7 +105,9 @@ const StringMap& italian() {
         {"It's not time to play.", "Non è l'ora di giocare."},
         {"The game is suspended.", "Il gioco è sospeso."},
         {"Disable parental control", "Disattiva il filtro famiglia"},
-        {"Press POWER to put the console to sleep.", "Premi POWER per mettere la console in modalità riposo."}
+        {"Press POWER to put the console to sleep.", "Premi POWER per mettere la console in modalità riposo."},
+        {"Sleep mode", "Modalità riposo"},
+        {"Only during the playtime window", "Solo durante l'orario di gioco"}
     };
 
     return table;

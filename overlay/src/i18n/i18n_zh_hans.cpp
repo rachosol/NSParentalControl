@@ -105,7 +105,9 @@ const StringMap& chineseSimplified() {
         {"It's not time to play.", "现在不是玩游戏的时间。"},
         {"The game is suspended.", "游戏已暂停。"},
         {"Disable parental control", "停用家长控制"},
-        {"Press POWER to put the console to sleep.", "按电源键让主机进入睡眠模式。"}
+        {"Press POWER to put the console to sleep.", "按电源键让主机进入睡眠模式。"},
+        {"Sleep mode", "睡眠模式"},
+        {"Only during the playtime window", "仅限允许游戏的时间段"}
     };
 
     return table;

@@ -509,6 +509,23 @@ namespace alefbet::pctrl::ipc {
         return true;
     }
 
+    /*! @brief rachosol: asks the sysmodule to put the console in sleep mode.
+     * @return true if the POWER press could be simulated. */
+    bool requestSleep() {
+        if(!isAvailable()) {
+            logError("[IPC] service not available\n");
+            return false;
+        }
+
+        auto& service = getAppContext().pctrl_service;
+        Result res = serviceDispatch(&service, (u32)Ipc::Command::RequestSleep);
+        if(R_FAILED(res)) {
+            logError("[IPC] An error occured while requesting the sleep mode.\n");
+            return false;
+        }
+        return true;
+    }
+
     /*! @brief Requests extra play time for the current user via IPC.
      * @return The request status; result 0xFF when the IPC call failed. */
     Ipc::ExtraTimeRequestStatus requestExtraTime() {

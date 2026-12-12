@@ -82,6 +82,7 @@ namespace alefbet::pctrl::ipc {
     u32 getTemporaryPauseStatus();        // rachosol: bit 0 paused, bit 1 available
     bool setTemporaryPause(bool paused);  // rachosol
     bool getParentalLockState(u32& state); // rachosol: bit 0 lock active, bit 1 outside the play window
+    bool requestSleep();                   // rachosol: sleep mode (simulated POWER press)
 
     // Extra time request (Home Assistant bridge)
     Ipc::ExtraTimeRequestStatus requestExtraTime();
