@@ -39,6 +39,9 @@ play rules, storage, i18n) are in [`AGENTS.md`](../AGENTS.md).
    the short SHA-256 values, the **Tested with** table and the libultrahand
    reference ([rachosol/libultrahand](https://github.com/rachosol/libultrahand),
    branch and Ultrahand version).
+   Write them in **all three languages**: English first, then `## Español`
+   and `## Português (Brasil)` with the full text (not a summary), separated
+   by `---`, like the README. Documentation-only releases follow the same rule.
 8. **Verify:** download the published assets and check them with
    `sha256sum -c SHA256SUMS.txt`; the hashes must match the CI artifact.
 
