@@ -99,7 +99,7 @@ tsl::elm::Element* LockScreenGui::createUI() {
 
 void LockScreenGui::draw(tsl::gfx::Renderer* renderer, s32 x, s32 y, s32 w, s32 h) {
     (void)x; (void)y; (void)h;
-    w = cfg::FramebufferWidth;
+    w = tsl::cfg::FramebufferWidth;
 
     renderer->fillScreen(Background);
     drawClock(renderer, w / 2, 92, 46);
