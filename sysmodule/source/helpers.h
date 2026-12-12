@@ -96,7 +96,31 @@ namespace alefbet::pctrl {
         //bool shutdown();
         bool rebootToPayload();
 
-        bool terminateCurrentApplication();
+        bool terminateCurrentApplication(bool fromHomeMenu = true);
+
+        // rachosol: suspension of the running application (instead of closing it)
+        /*! @brief Focus of an application, read from the play events of pdm. */
+        enum class FocusState {
+            InFocus,      ///< The application is in the foreground
+            OutOfFocus,   ///< The application is suspended (HOME menu or another applet)
+            Unknown       ///< No usable play event (pdm unavailable, or not logged for this title)
+        };
+
+        /*! @brief Focus of an application and the play event it comes from. */
+        struct FocusInfo {
+            FocusState state = FocusState::Unknown;
+            s32 entryIndex = -1;  ///< Index of the play event, -1 if none
+        };
+
+        /*! @brief Result of stopCurrentApplication. */
+        enum class StopResult {
+            Suspended,    ///< The application is suspended in the HOME menu
+            Terminated,   ///< The application was closed (fallback)
+            Failed        ///< Nothing could be done
+        };
+
+        FocusInfo getApplicationFocus(u64 titleId);
+        StopResult stopCurrentApplication();
 
         // Blacklist management
         bool isCurrentTitleBlacklisted();

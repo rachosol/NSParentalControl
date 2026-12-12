@@ -79,3 +79,10 @@ void NotificationsController::notifyExtraTimeDismissed()
     UltraHandInterface::drawAttention();
     UltraHandInterface::writeNotification(tr("Extra time request dismissed"));
 }
+
+/*! @brief Sends an attention notification telling that the game was suspended (rachosol). */
+void NotificationsController::notifyGameSuspended()
+{
+    UltraHandInterface::drawAttention();
+    UltraHandInterface::writeNotification(tr("Time's up - the game is suspended"));
+}

@@ -11,7 +11,9 @@ Only the strings that reach the user are translated:
 
 What is **not** translated: log messages, debug/error sentinels (`Err#...`, `ERR#...`), IPC names, setting keys, and file names.
 
-Supported languages: **English** (fallback), **French** and **Simplified Chinese**.
+Supported languages (since 2.6.1-rs2, rachosol fork): every language of the console. **English** (source and fallback), **French**, **Simplified Chinese**, **Traditional Chinese**, **Spanish**, **German**, **Italian**, **Portuguese**, **Dutch**, **Russian**, **Japanese** and **Korean**.
+
+The translations added in 2.6.1-rs2 (all but French and Simplified Chinese) were written for the fork and have not been reviewed by native speakers yet: corrections are welcome in `tools/i18n/translations.json`.
 
 ## Language detection
 
@@ -25,7 +27,19 @@ setExit();
 
 - `setGetSystemLanguage()` returns the console `LanguageCode`;
 - `setMakeLanguage()` converts it to the `SetLanguage` enum;
-- French (including Canadian French) selects the French strings, Simplified Chinese (`SetLanguage_ZHCN` or `SetLanguage_ZHHANS`) selects the Simplified Chinese strings, and every other language (or an error) falls back to English.
+- every console language selects its table; the regional variants use the table of their language:
+
+| Console language (`SetLanguage_*`) | Table |
+|---|---|
+| `ENUS`, `ENGB` | English (source, no table) |
+| `FR`, `FRCA` | French |
+| `ZHCN`, `ZHHANS` | Simplified Chinese |
+| `ZHTW`, `ZHHANT` | Traditional Chinese |
+| `ES`, `ES419` | Spanish |
+| `PT`, `PTBR` | Portuguese (European wording) |
+| `DE`, `IT`, `NL`, `RU`, `JA`, `KO` | German, Italian, Dutch, Russian, Japanese, Korean |
+
+- an unknown language (or an error) falls back to English.
 
 Detection happens once at startup:
 
@@ -45,21 +59,18 @@ Each component has its own translation module in its own `i18n/` directory (the 
 
 Both modules expose the same API in the namespace `alefbet::pctrl::i18n`:
 
-- `enum class Language { English, French }`
+- `enum class Language { English, French, ChineseSimplified, Spanish, German, Italian, Portuguese, Dutch, Russian, Japanese, Korean, ChineseTraditional }`
 - `Language current()` — the active language.
 - `void setLanguage(Language)` — override the language (used by the host tests).
 - `void detectSystemLanguage()` — read the console language (SET service, target only).
 - `const char* tr(const char* sourceText)` — the string in the active language. The argument is the **English source text**; it is returned unchanged when no translation exists.
 - `std::string trf(const char* sourceTemplate, const std::string& value)` — like `tr`, but replaces the single `%s` placeholder of the translated template (e.g. the remaining-time notification: `"%s left"` / `"Il reste %s"`). Named `trf` (and not `format`) to avoid clashing with `std::format`.
 
-### Translation tables (one file per language)
+### Translation tables (one file per language, generated)
 
-English is the source language: it has **no table**, the English strings live in the call sites themselves. Every other supported language has its own table file in the same `i18n/` directory, a `std::unordered_map<std::string, const char*>` (English source text -> translated text):
+English is the source language: it has **no table**, the English strings live in the call sites themselves. Every other language has its own table file in the same `i18n/` directory (`i18n_<code>.cpp`, a `std::unordered_map<std::string, const char*>` from the English source text to the translated text), for example `i18n_fr.cpp` (`french()`), `i18n_es.cpp` (`spanish()`) or `i18n_zh_hant.cpp` (`chineseTraditional()`).
 
-| Component | French table | Simplified Chinese table |
-|-----------|--------------|--------------------------|
-| Sysmodule | `sysmodule/source/i18n/i18n_fr.cpp` (`french()`) | `sysmodule/source/i18n/i18n_zh_hans.cpp` (`chineseSimplified()`) |
-| Overlay   | `overlay/src/i18n/i18n_fr.cpp` (`french()`)      | `overlay/src/i18n/i18n_zh_hans.cpp` (`chineseSimplified()`)     |
+Since 2.6.1-rs2 the tables are **generated**: the only source is `tools/i18n/translations.json`, with one entry per English string and one value per language, separately for the overlay and the sysmodule. Run `python3 tools/i18n/generate.py` after changing it; the script refuses to write anything while a translation is missing, and `--check` reports the files that are out of date. Do not edit the `i18n_<code>.cpp` files by hand.
 
 `tr()` looks the source text up in the active language's table and falls back to the source text itself when the language has no table (English) or the entry is missing (a stale or missing translation therefore degrades to English, never to an empty string). The tables are function-local statics, so they are initialized on first use (after the heap is up on the target). The SET-service call is isolated in `detectSystemLanguage()` behind `#ifdef __SWITCH__`, which keeps the module host-compilable and unit-testable.
 
@@ -67,7 +78,7 @@ English is the source language: it has **no table**, the English strings live in
 
 Durations are formatted from the `"h"` / `"mn"` source strings:
 
-- **Sysmodule** (`i18n::formatDuration`, used by the notifications): English `"2h 30mn"`, French `"2h 30 min"`. The French minutes unit carries its leading space in the table (`" min"`).
+- **Sysmodule** (`i18n::formatDuration`, used by the notifications): English `"2h 30mn"`, French `"2h 30 min"`, Japanese `"2時間 30分"`. The minutes unit carries its leading space in the table when the language needs one (`" min"`).
 - **Overlay** (usage values, history, setup-limits): the panels insert their own spacing around the unit strings (`"mn"` / `"min"`).
 
 ## Temporary pause strings
@@ -87,11 +98,11 @@ payload and stays in English on purpose, like the other entity names.
 ## Rules for contributors
 
 - Every string that is rendered on screen (overlay) or sent in a notification (sysmodule) must go through `tr()` / `trf()` with the English source text; do not hardcode user-facing literals in the panels or in `NotificationsController` / `UltraHandInterface`.
-- To add a translatable string: call `tr("English text")` at the call site and add one row for that English text to the table of **every non-source language** of the component (`i18n/i18n_fr.cpp`, ...).
-- To add a language: extend the `Language` enum, create the `i18n/i18n_<lang>.cpp` file with its table function, add its case to `tableFor()` in `i18n/i18n.cpp`, and add the language to the `detectSystemLanguage()` mapping.
+- To add a translatable string: call `tr("English text")` at the call site, add the English text with one value per language to the component's section of `tools/i18n/translations.json`, and run `tools/i18n/generate.py`.
+- To add a language: add it to `LANGUAGES` in `tools/i18n/generate.py` and to `translations.json`, extend the `Language` enum and the table declarations in both `i18n.h`, add its case to `tableFor()` and to the `detectSystemLanguage()` mapping in both `i18n.cpp`.
 - Keep the Doxygen comments and this document in sync when the mechanism changes.
 
 ## Tests
 
-- Host: `make -C tests` runs `i18n_test.cpp`, which checks the English/French strings, the fallback to the source text for untranslated strings, the `%s` substitution, the duration formatting in both languages, and the host fallback of `detectSystemLanguage()`.
-- The overlay tables cannot be host-tested (the overlay needs the Tesla framework), so keep them consistent by hand: every `tr("...")` / `trf("...")` argument used in `overlay/src` must exist in `i18n/i18n_fr.cpp` and `i18n/i18n_zh_hans.cpp`, and every table row must be used.
+- Host: `make -C tests` runs `i18n_test.cpp`, which checks the English/French strings, the fallback to the source text for untranslated strings, the `%s` substitution, the duration formatting, the host fallback of `detectSystemLanguage()`, and that every sysmodule table has exactly the keys of the French table.
+- The overlay tables cannot be host-tested (the overlay needs the Tesla framework). The generator guarantees that every language has every string of `translations.json`; keep that file in sync with the `tr("...")` / `trf("...")` arguments used in `overlay/src`.

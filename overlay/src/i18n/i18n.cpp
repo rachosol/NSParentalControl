@@ -30,9 +30,18 @@ Language g_language = Language::English;
 
 const StringMap* tableFor(Language language) {
     switch(language) {
-        case Language::French:            return &french();
-        case Language::ChineseSimplified: return &chineseSimplified();
-        case Language::English:           return nullptr;  // source language
+        case Language::French:             return &french();
+        case Language::ChineseSimplified:  return &chineseSimplified();
+        case Language::Spanish:            return &spanish();
+        case Language::German:             return &german();
+        case Language::Italian:            return &italian();
+        case Language::Portuguese:         return &portuguese();
+        case Language::Dutch:              return &dutch();
+        case Language::Russian:            return &russian();
+        case Language::Japanese:           return &japanese();
+        case Language::Korean:             return &korean();
+        case Language::ChineseTraditional: return &chineseTraditional();
+        case Language::English:            return nullptr;  // source language
     }
 
     return nullptr;
@@ -56,10 +65,11 @@ void setLanguage(Language language) {
 
 /*! @brief Reads the console language (SET service) and activates the matching language.
  *
- * French is selected when the console language is French (including Canadian
- * French), and Simplified Chinese when it is Simplified Chinese ("Chinese" or
- * "ChineseSimplified"); any other console language falls back to English. The
- * SET service must be initialized (setInitialize) before calling this function.
+ * Every console language has a table: the regional variants use the table of
+ * their language (British English -> English, Canadian French -> French,
+ * Latin American Spanish -> Spanish, Brazilian Portuguese -> Portuguese).
+ * An unknown language falls back to English. The SET service must be
+ * initialized (setInitialize) before calling this function.
  */
 void detectSystemLanguage() {
 #ifdef __SWITCH__
@@ -70,15 +80,22 @@ void detectSystemLanguage() {
        R_SUCCEEDED(setMakeLanguage(languageCode, &consoleLanguage))) {
         switch(consoleLanguage) {
             case SetLanguage_FR:
-            case SetLanguage_FRCA:
-                g_language = Language::French;
-                return;
+            case SetLanguage_FRCA:   g_language = Language::French; return;
             case SetLanguage_ZHCN:
-            case SetLanguage_ZHHANS:
-                g_language = Language::ChineseSimplified;
-                return;
-            default:
-                break;
+            case SetLanguage_ZHHANS: g_language = Language::ChineseSimplified; return;
+            case SetLanguage_ZHTW:
+            case SetLanguage_ZHHANT: g_language = Language::ChineseTraditional; return;
+            case SetLanguage_ES:
+            case SetLanguage_ES419:  g_language = Language::Spanish; return;
+            case SetLanguage_DE:     g_language = Language::German; return;
+            case SetLanguage_IT:     g_language = Language::Italian; return;
+            case SetLanguage_PT:
+            case SetLanguage_PTBR:   g_language = Language::Portuguese; return;
+            case SetLanguage_NL:     g_language = Language::Dutch; return;
+            case SetLanguage_RU:     g_language = Language::Russian; return;
+            case SetLanguage_JA:     g_language = Language::Japanese; return;
+            case SetLanguage_KO:     g_language = Language::Korean; return;
+            default:                 break;
         }
     }
 

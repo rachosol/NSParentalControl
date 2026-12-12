@@ -36,7 +36,7 @@ $(BUILDDIR)/switch:
 	mkdir -p $(BUILDDIR)/switch
 
 $(BUILDDIR)/%: %.cpp ../sysmodule/source/playtime_rules.cpp ../sysmodule/source/i18n/i18n.cpp \
-	../sysmodule/source/i18n/i18n_fr.cpp ../sysmodule/source/i18n/i18n_zh_hans.cpp \
+	$(wildcard ../sysmodule/source/i18n/i18n_*.cpp) \
 	../sysmodule/source/bridge/json.cpp ../sysmodule/source/bridge/mqtt_packet.cpp ../sysmodule/source/bridge/bridge_payload.cpp \
 	../sysmodule/source/extra_time_request.cpp | $(BUILDDIR)
 	$(CXX) $(CXXFLAGS) -o $@ $^

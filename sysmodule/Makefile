@@ -42,7 +42,7 @@ BUILD		:=	build.nosync
 SOURCES		:=	source source/database source/ipc source/gui source/i18n source/bridge
 DATA		:=	data
 INCLUDES	:=	source source/database source/ipc source/gui source/bridge
-APP_VERSION	:=	2.6.1-rs1
+APP_VERSION	:=	2.6.1-rs2
 
 #---------------------------------------------------------------------------------
 # options for code generation

@@ -176,7 +176,21 @@ namespace alefbet::pctrl::srv {
      * @param pid Process ID of the running application.
      */
     void Monitor::stopApplication(u64 pid) {
-        svcSleepThread(BlockConfirmationDelayInNanos);
+        // rachosol: a blocked game suspended in the HOME menu is left there.
+        // Pressing HOME now would resume it.
+        const u64 titleId = getRunningApplicationTitleId(pid);
+        if(helpers::getApplicationFocus(titleId).state == helpers::FocusState::OutOfFocus) {
+            logDebug("[Monitor] The blocked application is suspended in the HOME menu\n");
+            return;
+        }
+
+        // rachosol: the countdown was already shown for this game (it was suspended
+        // and has been resumed): suspend it again at once.
+        const bool alreadyWarned = (warnedPid_ == pid);
+
+        if(!alreadyWarned) {
+            svcSleepThread(BlockConfirmationDelayInNanos);
+        }
 
         // Wait for the end of the user selection: the decision must be taken on the selected user
         for(u64 waited = 0 ; waited < UserSelectionMaxWaitInNanos && !isUserContextSettled(pid) ; waited += UserSelectionPollDelayInNanos) {
@@ -189,11 +203,20 @@ namespace alefbet::pctrl::srv {
             return;
         }
 
+        if(alreadyWarned) {
+            logInfo("[Monitor] The blocked application was resumed, suspending it again\n");
+            if(helpers::stopCurrentApplication() == helpers::StopResult::Suspended) {
+                NotificationsController::notifyGameSuspended();
+            }
+            return;
+        }
+
         if(titleBlocked) {
             logInfo("[Monitor] The title is blocked for the user\n");
             NotificationsController::notifyTitleNotAllowed();
         }
 
+        warnedPid_ = pid;
         service_->showScreenTimeout(pid, [this, pid]() {
             return isRunningApplicationBlocked(pid);
         });
@@ -202,6 +225,11 @@ namespace alefbet::pctrl::srv {
     /*! @brief Stops the running application if its user is not allowed to play. */
     void Monitor::enforceRulesForRunningApplication() {
         const u64 pid = getRunningApplicationPid();
+
+        // rachosol: nothing to enforce on a game suspended in the HOME menu
+        if(pid != 0 && helpers::getApplicationFocus(getRunningApplicationTitleId(pid)).state == helpers::FocusState::OutOfFocus) {
+            return;
+        }
 
         if(isRunningApplicationBlocked(pid)) {
             stopApplication(pid);
@@ -321,6 +349,9 @@ namespace alefbet::pctrl::srv {
                 if(!isUserContextSettled(pid)) {
                     // The current user is still the previous one: neither record nor evaluate this minute
                     logDebug("[Monitor] The user is being selected\n");
+                } else if(helpers::getApplicationFocus(title_id).state == helpers::FocusState::OutOfFocus) {
+                    // rachosol: a game suspended in the HOME menu is not being played
+                    logDebug("[Monitor] The application is suspended: minute not recorded\n");
                 } else if(user.isValid()) {
                     logDebug("[Monitor] Title %i is currently in used by %s. Updating history.\n", title_id, user.nickname.c_str());                    
 
@@ -354,6 +385,10 @@ namespace alefbet::pctrl::srv {
 
                     if(eval.outsidePlayWindow) {
                         logInfo("[Monitor] Current time %s is outside the play window (%s to %s) for user %s\n", formatTimeInMinutes(adjustedTimeMinutes).c_str(), formatTimeInMinutes(gameStartTime).c_str(), formatTimeInMinutes(bedtime).c_str(), user.nickname.c_str());
+                    }
+
+                    if(!eval.shouldBlock && warnedPid_ == pid) {
+                        warnedPid_ = 0; // Allowed again (extra time): a new block shows the countdown again
                     }
 
                     if(eval.shouldNotify) {

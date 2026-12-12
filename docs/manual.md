@@ -8,6 +8,8 @@ The last version (> 2.0.0) has a different behaviour from the versions before, i
 
 Since version 2.3.2, the game is closed from the HOME menu, as a user would do it: the HOME menu is shown, then the "Close software" dialog, which is confirmed automatically a few seconds later. Do not use the controller during this sequence. A game launched again while the user is not allowed to play is detected within a few seconds and closed after the same countdown.
 
+Since 2.6.1-rs2 (rachosol fork), the game is **suspended** instead of closed: after the countdown, only HOME is pressed and the game stays suspended in the HOME menu, where it was, without losing any progress. The notification "Time's up - the game is suspended" is shown. If the game is resumed while the user is still not allowed to play, it is suspended again within a few seconds, without a new countdown. A suspended game does not count as play time. The focus of the game is read from the system play events (`pdm`); when it cannot be read, or when the suspension does not appear in them within 10 seconds, the game is closed as before.
+
 ## Language
 
 Since version 2.3, the overlay interface and the notifications are shown in the language configured on the console. English, French and Simplified Chinese are supported; any other console language falls back to English.

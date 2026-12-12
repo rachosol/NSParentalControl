@@ -37,4 +37,5 @@ public:
 
     /*! @brief Sends an attention notification telling that the extra time request was dismissed. */
     static void notifyExtraTimeDismissed();
+    static void notifyGameSuspended();
 };

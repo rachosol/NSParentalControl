@@ -33,6 +33,7 @@
 #include <mutex>
 #include <atomic>
 #include <new>
+#include <functional>
 #include "logger.h"
 #include "database/history_db.h"
 #include "database/settings_db.h"
@@ -620,17 +621,15 @@ namespace alefbet::pctrl::helpers {
             hiddbgSetHdlsState(handle, &state);
         }
 
-        /*! @brief Closes the running application as a user would do it in the HOME menu.
+        /*! @brief Runs an action with a virtual Pro Controller attached.
          *
-         * A virtual Pro Controller presses HOME, then X (close software) and A
-         * (confirm). As the HOME menu closes the application itself, it does not
-         * report that the application exited with an error, unlike a termination
-         * through ns or pm.
+         * The controller is attached through hiddbg (HDLS), the action presses
+         * its buttons, then the controller is detached.
          *
-         * @param pid Process ID of the application.
-         * @return true if the application has been closed, false otherwise.
+         * @param action Receives the handle and the state of the controller.
+         * @return The result of the action, false if the controller could not be attached.
          */
-        bool closeApplicationFromHomeMenu(u64 pid) {
+        bool withVirtualController(const std::function<bool(HiddbgHdlsHandle, HiddbgHdlsState&)>& action) {
             if(R_FAILED(hiddbgInitialize())) {
                 logError("[Helpers] Could not initialize hiddbg\n");
                 return false;
@@ -643,7 +642,7 @@ namespace alefbet::pctrl::helpers {
                 return false;
             }
 
-            bool closed = false;
+            bool result = false;
             HiddbgHdlsSessionId sessionId = {0};
             HiddbgHdlsHandle handle = {0};
 
@@ -662,13 +661,7 @@ namespace alefbet::pctrl::helpers {
                     hiddbgSetHdlsState(handle, &state);
                     svcSleepThread(500'000'000); // Let the system register the controller
 
-                    pressButton(handle, state, HiddbgNpadButton_Home);
-                    svcSleepThread(2'000'000'000); // HOME menu animation
-                    pressButton(handle, state, HidNpadButton_X);
-                    svcSleepThread(3'000'000'000); // Let the user see the confirmation dialog
-                    pressButton(handle, state, HidNpadButton_A);
-
-                    closed = waitForApplicationExit(pid, 5000);
+                    result = action(handle, state);
 
                     hiddbgDetachHdlsVirtualDevice(handle);
                 } else {
@@ -683,8 +676,149 @@ namespace alefbet::pctrl::helpers {
             hiddbgExit();
             free(workBuffer);
 
-            return closed;
+            return result;
         }
+
+        /*! @brief Closes the running application as a user would do it in the HOME menu.
+         *
+         * A virtual Pro Controller presses HOME, then X (close software) and A
+         * (confirm). As the HOME menu closes the application itself, it does not
+         * report that the application exited with an error, unlike a termination
+         * through ns or pm.
+         *
+         * @param pid Process ID of the application.
+         * @return true if the application has been closed, false otherwise.
+         */
+        bool closeApplicationFromHomeMenu(u64 pid) {
+            return withVirtualController([pid](HiddbgHdlsHandle handle, HiddbgHdlsState& state) {
+                pressButton(handle, state, HiddbgNpadButton_Home);
+                svcSleepThread(2'000'000'000); // HOME menu animation
+                pressButton(handle, state, HidNpadButton_X);
+                svcSleepThread(3'000'000'000); // Let the user see the confirmation dialog
+                pressButton(handle, state, HidNpadButton_A);
+
+                return waitForApplicationExit(pid, 5000);
+            });
+        }
+
+        /*! @brief Number of play events read to find the focus of an application. */
+        constexpr s32 FocusEventsToRead = 32;
+
+        /*! @brief Maximum wait for the suspension to appear in the play events. */
+        constexpr u64 SuspensionConfirmationMaxWaitInMillis = 10'000;
+    }
+
+    /*! @brief Reads the focus of an application from the play events of pdm.
+     *
+     * The system logs an applet event each time an application is launched,
+     * gets the focus (in game) or loses it (HOME menu, another applet). The
+     * most recent event of the application gives its current focus.
+     *
+     * @param titleId Program ID of the application.
+     * @return The focus, FocusState::Unknown when no event is available.
+     */
+    FocusInfo getApplicationFocus(u64 titleId) {
+        FocusInfo focus;
+        if(titleId == 0) return focus;
+
+        if(R_FAILED(pdmqryInitialize())) {
+            logError("[Helpers] Could not initialize pdm:qry\n");
+            return focus;
+        }
+
+        s32 total = 0, start = 0, end = 0;
+        if(R_SUCCEEDED(pdmqryGetAvailablePlayEventRange(&total, &start, &end)) && total > 0) {
+            PdmPlayEvent events[FocusEventsToRead] = {};
+            const s32 first = std::max(start, end - FocusEventsToRead + 1);
+            s32 count = 0;
+
+            if(R_SUCCEEDED(pdmqryQueryPlayEvent(first, events, FocusEventsToRead, &count))) {
+                for(s32 i = count - 1 ; i >= 0 ; i--) {
+                    const auto& event = events[i];
+                    if(event.play_event_type != PdmPlayEventType_Applet) continue;
+
+                    // The two halves of the program ID are swapped in the play events
+                    const u64 programId = (static_cast<u64>(event.event_data.applet.program_id[0]) << 32) |
+                                          event.event_data.applet.program_id[1];
+                    if(programId != titleId) continue;
+
+                    switch(event.event_data.applet.event_type) {
+                        case PdmAppletEventType_Launch:
+                        case PdmAppletEventType_InFocus:
+                            focus.state = FocusState::InFocus;
+                            break;
+                        case PdmAppletEventType_OutOfFocus:
+                        case PdmAppletEventType_OutOfFocus4:
+                            focus.state = FocusState::OutOfFocus;
+                            break;
+                        default:
+                            // Exit of a previous run: the state of this run is not known
+                            break;
+                    }
+
+                    focus.entryIndex = first + i;
+                    break;
+                }
+            }
+        }
+
+        pdmqryExit();
+        return focus;
+    }
+
+    /*! @brief Suspends the running application in the HOME menu, or closes it.
+     *
+     * The game is not closed: a virtual controller presses HOME, as a user
+     * would do it, and the game stays suspended where it was (no progress is
+     * lost). HOME is pressed only when the play events show the application in
+     * focus, because pressing HOME in the HOME menu resumes the suspended game.
+     *
+     * Fail-closed: when the focus is unknown, or when the suspension does not
+     * appear in the play events within 10 seconds, the application is closed
+     * as before (without the HOME menu, which may already be displayed).
+     *
+     * @return The action taken.
+     */
+    StopResult stopCurrentApplication() {
+        const u64 pid = getRunningApplicationPid();
+        if(pid == 0) return StopResult::Failed;
+
+        const u64 titleId = getRunningApplicationTitleId(pid);
+        const FocusInfo before = getApplicationFocus(titleId);
+
+        if(before.state == FocusState::OutOfFocus) {
+            logInfo("[Helpers] The application is already suspended\n");
+            return StopResult::Suspended;
+        }
+
+        if(before.state == FocusState::InFocus) {
+            logInfo("[Helpers] Suspending the application in the HOME menu\n");
+            const bool pressed = withVirtualController([](HiddbgHdlsHandle handle, HiddbgHdlsState& state) {
+                pressButton(handle, state, HiddbgNpadButton_Home);
+                return true;
+            });
+
+            if(pressed) {
+                for(u64 waited = 0 ; waited <= SuspensionConfirmationMaxWaitInMillis ; waited += 500) {
+                    const FocusInfo after = getApplicationFocus(titleId);
+                    if(after.state == FocusState::OutOfFocus && after.entryIndex != before.entryIndex) {
+                        logInfo("[Helpers] Application suspended (play event %i)\n", after.entryIndex);
+                        return StopResult::Suspended;
+                    }
+                    if(getRunningApplicationPid() != pid) {
+                        logInfo("[Helpers] The application exited meanwhile\n");
+                        return StopResult::Terminated;
+                    }
+                    svcSleepThread(500'000'000); // 500 ms
+                }
+            }
+
+            logError("[Helpers] The suspension could not be confirmed, closing the application\n");
+            return terminateCurrentApplication(false) ? StopResult::Terminated : StopResult::Failed;
+        }
+
+        logInfo("[Helpers] Focus unknown, closing the application\n");
+        return terminateCurrentApplication(true) ? StopResult::Terminated : StopResult::Failed;
     }
 
     /*! @brief Terminates the currently running application title.
@@ -693,9 +827,11 @@ namespace alefbet::pctrl::helpers {
      * the system). If it is still running, it is terminated through ns:dev, then
      * through pm:shell.
      *
+     * @param fromHomeMenu Whether to close it from the HOME menu first (false when
+     *        the HOME menu may already be displayed: HOME would resume the game).
      * @return true on success, false on failure.
      */
-    bool terminateCurrentApplication() {
+    bool terminateCurrentApplication(bool fromHomeMenu) {
         logInfo("[Helpers] Trying to terminate the current title\n");
 
         //Get the current title
@@ -711,12 +847,14 @@ namespace alefbet::pctrl::helpers {
             return false;
         }
 
-        if(closeApplicationFromHomeMenu(pid)) {
-            logInfo("[Helpers] Application closed from the HOME menu\n");
-            return true;
-        }
+        if(fromHomeMenu) {
+            if(closeApplicationFromHomeMenu(pid)) {
+                logInfo("[Helpers] Application closed from the HOME menu\n");
+                return true;
+            }
 
-        logError("[Helpers] The application could not be closed from the HOME menu, terminating it\n");
+            logError("[Helpers] The application could not be closed from the HOME menu, terminating it\n");
+        }
 
         // The application may have exited meanwhile
         if(getRunningApplicationPid() != pid) {

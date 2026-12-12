@@ -68,6 +68,7 @@ namespace alefbet::pctrl::srv {
             std::atomic<bool> running_{false};
             std::atomic<bool> notified_{false};
             u64 currentTitle_ = 0;
+            u64 warnedPid_ = 0;   // rachosol: application that already had its countdown (used only by the monitor thread)
             std::mutex timeMutex_;
             u16 lastTime_ = 0;
             s64 lastSteadySeconds_ = -1; // Steady clock at the last time observation, -1 if none

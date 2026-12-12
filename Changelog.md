@@ -1,5 +1,29 @@
 # Changelog
 
+## Release 2.6.1-rs2 (rachosol fork)
+
+### Sysmodule
+
+- When the time is over (or the game is blocked for the user), the game is
+  **suspended in the HOME menu** after the usual countdown instead of being
+  closed: only HOME is pressed, the game keeps its progress. A resumed game is
+  suspended again within a few seconds, without a new countdown. New
+  notification "Time's up - the game is suspended".
+- The focus of the game comes from the system play events (`pdm:qry`). A game
+  suspended in the HOME menu no longer counts as play time.
+- Fail-closed: when the focus cannot be read, or when the suspension does not
+  appear in the play events within 10 seconds, the game is closed as before
+  (directly, without the HOME menu, because HOME would resume it).
+
+### Translations
+
+- Every console language: Spanish, German, Italian, Portuguese, Dutch, Russian,
+  Japanese, Korean and Traditional Chinese, in addition to English, French and
+  Simplified Chinese. Regional variants use the table of their language.
+- The tables are generated from `tools/i18n/translations.json` by
+  `tools/i18n/generate.py`; a host test checks that every sysmodule table is
+  complete.
+
 ## Release 2.6.1-rs1 (rachosol fork)
 
 ### Sysmodule

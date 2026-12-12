@@ -74,9 +74,12 @@ namespace alefbet::pctrl::srv {
 
     namespace actions {        
 
-        /*! @brief Terminates the currently running application. */
-        void terminate_current_application(void) {
-            helpers::terminateCurrentApplication();
+        /*! @brief Stops the running application: suspends it in the HOME menu (rachosol),
+         *  or closes it when the suspension cannot be confirmed. */
+        void stop_current_application(void) {
+            if(helpers::stopCurrentApplication() == helpers::StopResult::Suspended) {
+                NotificationsController::notifyGameSuspended();
+            }
         }
     }
 
@@ -123,8 +126,8 @@ namespace alefbet::pctrl::srv {
             }
         }
 
-        logInfo("[Service] Time's up, terminating application\n");
-        actions::terminate_current_application();
+        logInfo("[Service] Time's up, stopping the application\n");
+        actions::stop_current_application();
     }
 
 
