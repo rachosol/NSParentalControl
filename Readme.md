@@ -13,7 +13,7 @@ This repository is an active fork of
 [NSParentalControl](https://github.com/TristanIsrael/NSParentalControl) by
 @TristanIsrael, built on the Home Assistant bridge proposed by @duducs9 in
 [PR #82](https://github.com/TristanIsrael/NSParentalControl/pull/82). The
-current version is **2.6.1-rs2** (branch `rachosol/control-compartido`). It
+current version is **2.6.1-rs3** (branch `rachosol/control-compartido`). It
 keeps the original behaviour: the parental control works **offline and
 locally** on the console, and the network bridge is optional and disabled by
 default. On top of it, this fork adds:
@@ -96,6 +96,7 @@ Parental control has the following features:
 **All users**
 - Interface and notifications are shown in the console language: English, French and Simplified Chinese since 2.3, and every other console language (Spanish, German, Italian, Portuguese, Dutch, Russian, Japanese, Korean, Traditional Chinese) since 2.6.1-rs2 (this fork)
 - When the time is over, the game is suspended in the HOME menu instead of closed, so no progress is lost; a suspended game does not count as play time (since 2.6.1-rs2, this fork)
+- Full-screen lock screen when the time is over, with "Request extra time" and "Disable parental control" (admin PIN); needs the Ultrahand menu of [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay) (since 2.6.1-rs3, this fork)
 
 To set up remote play-time grants from Home Assistant, follow the
 [quick start](docs/quick-start-home-assistant.md).
@@ -242,6 +243,7 @@ Here are the files and their destination:
 | boot2.flag | /atmosphere/contents/4200000000003103/flags | Mandatory file to make the sysmodule start at boot |
 | parental_control.ovl | /switch/.overlays | The overlay (needs Ultrahand Overlay) |
 | bridge.json.example | /config/parental_control | Optional Home Assistant bridge template, disabled. Copy it to `bridge.json` only to use the bridge |
+| ovlmenu.ovl (optional, from [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay)) | /switch/.overlays | Ultrahand 2.6.4 menu with the lock request, for the full-screen lock screen. Replaces the original menu |
 
 Never overwrite `/config/parental_control/settings.bin` or `sessions.bin` (PIN,
 limits and usage history).

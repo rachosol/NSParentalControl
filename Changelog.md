@@ -1,5 +1,35 @@
 # Changelog
 
+## Release 2.6.1-rs3 (rachosol fork)
+
+### Lock screen
+
+- When the game is suspended (or closed) because the daily limit or the
+  playtime window is over, a **full-screen lock screen** is shown: "You can't
+  play anymore today." (or "It's not time to play."), "Request extra time",
+  "Disable parental control" (admin PIN, temporary pause until sleep) and a
+  hint to press POWER for sleep mode. It cannot be closed with B, HOME or the
+  overlay combo. It closes by itself when the user may play again (extra time,
+  new day, temporary pause, parental control disabled) or when the sysmodule
+  cannot be reached. A blocked title (not the time) does not show it.
+- It needs the Ultrahand menu of the fork
+  [rachosol/Ultrahand-Overlay](https://github.com/rachosol/Ultrahand-Overlay)
+  (Ultrahand 2.6.4 with the patched libultrahand): the sysmodule creates
+  `sdmc:/config/parental_control/lock.request` and whichever overlay is loaded
+  opens `parental_control.ovl --lock`. With the original Ultrahand everything
+  else works and the lock screen is not shown. Overlays built with another
+  libultrahand (sys-clk, sys-patch...) do not react to the request while they
+  are open: hide them in Ultrahand.
+- If the lock screen stops reading the state for 5 seconds while the lock is
+  active, the request is created again.
+- Extra time requests from the lock screen are for the locked user, even when
+  the suspended game was closed meanwhile.
+- New IPC command `GetParentalLockState` (40).
+- The overlay uses the libultrahand of the fork (f407bac, the version of
+  Ultrahand 2.6.4, plus the lock request). The lock screen draws a 768x432
+  framebuffer scaled to the whole screen: same memory as the usual overlay
+  (the overlay heap is 4 MB on HOS 21).
+
 ## Release 2.6.1-rs2 (rachosol fork)
 
 ### Sysmodule
