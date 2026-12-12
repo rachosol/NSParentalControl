@@ -819,6 +819,17 @@ namespace alefbet::pctrl::helpers {
         }
     }
 
+    /*! @brief Updates the reason of an active lock (the playtime window may change while it is shown). */
+    void updateParentalLockReasons(u32 reasons) {
+        u32 current = g_parentalLockState.load();
+        while((current & ParentalLockActive) != 0) {
+            const u32 wanted = ParentalLockActive | reasons;
+            if(current == wanted || g_parentalLockState.compare_exchange_weak(current, wanted)) {
+                return;
+            }
+        }
+    }
+
     /*! @brief Lifts the parental lock screen. */
     void clearParentalLock(const char* reason) {
         if((g_parentalLockState.exchange(0) & ParentalLockActive) != 0) {

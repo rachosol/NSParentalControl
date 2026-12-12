@@ -128,6 +128,7 @@ namespace alefbet::pctrl {
         constexpr u32 ParentalLockOutsidePlayWindow = 0x02;   ///< Reason: outside the play window (otherwise the daily limit)
         void activateParentalLock(u32 reasons, const AccountUid& uid);
         void clearParentalLock(const char* reason);
+        void updateParentalLockReasons(u32 reasons);
         u32 getParentalLockState();
         bool getParentalLockUser(AccountUid& uid);
         void noteParentalLockShown();

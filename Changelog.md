@@ -37,6 +37,9 @@
   `RequestSleep` (41). The sysmodule simulates a short press on POWER with the
   sleep button auto pilot of `hid:dbg` (a non-applet process cannot use the
   applet sleep commands). If it fails, the screen asks to press POWER.
+- The reason shown by the lock screen (time over or outside the playtime
+  window) follows the rules while it is shown: when the window is moved, the
+  extra time request appears without a new lock.
 - If the lock screen stops reading the state for 5 seconds while the lock is
   active, the request is created again.
 - Extra time requests from the lock screen are for the locked user, even when

@@ -286,11 +286,15 @@ namespace alefbet::pctrl::srv {
             return;
         }
 
+        bool outsidePlayWindow = false;
         if(helpers::isTemporarilyPaused()) {
             helpers::clearParentalLock("temporary pause");
-        } else if(!isUserOutOfPlayTime(uid)) {
+        } else if(!isUserOutOfPlayTime(uid, &outsidePlayWindow)) {
             helpers::clearParentalLock("play allowed again");
         } else {
+            // The reason follows the rules: a playtime window moved from Home
+            // Assistant turns "not time to play" into "no time left" (extra time offered)
+            helpers::updateParentalLockReasons(outsidePlayWindow ? helpers::ParentalLockOutsidePlayWindow : 0);
             helpers::ensureParentalLockShown();
         }
     }
