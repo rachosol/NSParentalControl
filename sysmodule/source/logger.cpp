@@ -147,7 +147,23 @@ namespace alefbet {
                     std::lock_guard<std::mutex> lock(s_mutex);
 
                     if(openFile()) {
-                        vsnprintf(g_format_buffer, sizeof(g_format_buffer), fmt, args);
+                        // rachosol: date and time of each message (local clock), so that a
+                        // problem can be placed in time. No prefix if the time service fails.
+                        int prefix = 0;
+                        if(R_SUCCEEDED(timeInitialize())) {
+                            u64 ts = 0;
+                            TimeCalendarTime ct;
+                            TimeCalendarAdditionalInfo ci;
+                            if(R_SUCCEEDED(timeGetCurrentTime(TimeType_LocalSystemClock, &ts)) &&
+                               R_SUCCEEDED(timeToCalendarTimeWithMyRule(ts, &ct, &ci))) {
+                                prefix = snprintf(g_format_buffer, sizeof(g_format_buffer), "%02u-%02u %02u:%02u:%02u ",
+                                                  ct.month, ct.day, ct.hour, ct.minute, ct.second);
+                                if(prefix < 0 || prefix >= static_cast<int>(sizeof(g_format_buffer))) prefix = 0;
+                            }
+                            timeExit();
+                        }
+
+                        vsnprintf(g_format_buffer + prefix, sizeof(g_format_buffer) - prefix, fmt, args);
                         
                         size_t size = std::strlen(g_format_buffer);
                         if(R_SUCCEEDED(fsFileWrite(&handle, offset, g_format_buffer, size, FsWriteOption_Flush))) {

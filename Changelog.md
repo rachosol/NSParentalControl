@@ -14,6 +14,11 @@
 - Fail-closed: when the focus cannot be read, or when the suspension does not
   appear in the play events within 10 seconds, the game is closed as before
   (directly, without the HOME menu, because HOME would resume it).
+- Closing fallback: the game is terminated by process (`pmshellTerminateProcess`)
+  before trying by program. On 2026-12-11 (firmware 21.1.0) a block failed:
+  the HOME-menu sequence, `ns:dev` (16:2420) and `pmshellTerminateProgram` all
+  failed. The error codes of `pm:shell` are now logged.
+- Every line of `sysmodule.log` starts with the local date and time.
 
 ### Translations
 

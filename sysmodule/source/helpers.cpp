@@ -873,16 +873,30 @@ namespace alefbet::pctrl::helpers {
             logError("[Helpers] ns:dev could not terminate the application (err %i:%i)\n", R_MODULE(rc), R_DESCRIPTION(rc));
         }
 
-        pmshellInitialize();
-        ::Result rc = pmshellTerminateProgram(titleId);
-        pmshellExit();
-
-        if(R_FAILED(rc)) {
-            logError("[Helpers] Could not terminate the title with titleId %s\n", titleIdToString(titleId).c_str());
+        // rachosol: by process first (2026-12-11 on 21.1.0, ns:dev and TerminateProgram
+        // both failed on a running game), then by program
+        if(R_FAILED(pmshellInitialize())) {
+            logError("[Helpers] Could not initialize pm:shell\n");
             return false;
         }
 
-        logInfo("[Helpers] Application terminated by pm:shell\n");
+        ::Result rc = pmshellTerminateProcess(pid);
+        if(R_SUCCEEDED(rc)) {
+            pmshellExit();
+            logInfo("[Helpers] Application terminated by pm:shell (process)\n");
+            return true;
+        }
+        logError("[Helpers] pm:shell could not terminate the process (err %i:%i)\n", R_MODULE(rc), R_DESCRIPTION(rc));
+
+        rc = pmshellTerminateProgram(titleId);
+        pmshellExit();
+
+        if(R_FAILED(rc)) {
+            logError("[Helpers] Could not terminate the title with titleId %s (err %i:%i)\n", titleIdToString(titleId).c_str(), R_MODULE(rc), R_DESCRIPTION(rc));
+            return false;
+        }
+
+        logInfo("[Helpers] Application terminated by pm:shell (program)\n");
         return true;
     }
 
